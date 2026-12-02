@@ -2,6 +2,7 @@
 
 Metrics do not inherit from anything: any class with a matching ``name`` and
 ``compute`` (and for judge metrics ``prompt_template`` and ``settings``) is a metric.
+Attributes are read-only properties in the protocols, so frozen dataclasses match.
 """
 
 from dataclasses import dataclass
@@ -32,7 +33,7 @@ class MetricResult:
     department: str
 
 
-@dataclass
+@dataclass(frozen=True)
 class GenerationSettings:
     """Settings a judge metric uses when calling the LLM.
 
@@ -78,7 +79,10 @@ class LLMClient(Protocol):
 class SimpleMetric(Protocol):
     """A metric that is computed from the export data alone, e.g. ROUGE."""
 
-    name: str
+    @property
+    def name(self) -> str:
+        """Name of the metric."""
+        ...
 
     def compute(self, data: ExportData) -> list[MetricResult]:
         """Compute the metric.
@@ -103,9 +107,20 @@ class JudgeMetric(Protocol):
     can log them to MLflow: changing the prompt changes the metric.
     """
 
-    name: str
-    prompt_template: str
-    settings: GenerationSettings
+    @property
+    def name(self) -> str:
+        """Name of the metric."""
+        ...
+
+    @property
+    def prompt_template(self) -> str:
+        """Prompt sent to the judge."""
+        ...
+
+    @property
+    def settings(self) -> GenerationSettings:
+        """Settings used when calling the judge LLM."""
+        ...
 
     def compute(self, data: ExportData, llm: LLMClient) -> list[MetricResult]:
         """Compute the metric.

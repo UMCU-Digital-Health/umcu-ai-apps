@@ -25,8 +25,6 @@ class MonitoringRun(Base):
     ----------
     id : int
         Primary key.
-    export_path : str
-        Path of the export file the metrics were computed on.
     project : str
         Project the run belongs to.
     model : str
@@ -41,7 +39,6 @@ class MonitoringRun(Base):
     __table_args__ = {"schema": "llm_monitoring"}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True, init=False)
-    export_path: Mapped[str] = mapped_column(String(255))
     project: Mapped[str] = mapped_column(String(50), index=True)
     model: Mapped[str] = mapped_column(String(100), index=True)
     mlflow_run_id: Mapped[str | None] = mapped_column(
