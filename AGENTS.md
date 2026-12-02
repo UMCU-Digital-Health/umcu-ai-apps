@@ -25,6 +25,7 @@ Before reporting a change as done, run and fix any issues from:
 ```bash
 uv run ruff check .
 uv run ruff format .
+uvx ty check
 ```
 
 ## Tests
