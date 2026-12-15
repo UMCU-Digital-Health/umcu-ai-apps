@@ -6,6 +6,7 @@ rsconnect-python
 
 # Data files
 *.parquet
+!data/processed/mock_data/*.parquet
 *.pickle
 *.csv
 *.db
