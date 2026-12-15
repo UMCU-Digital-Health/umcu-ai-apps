@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.7] - 2026-12-15
+
+### Added
+- Added a notebook 'llm_evaluation_analysis.ipynb' and supporting functions in 'analysis.py' for result analysis of the evaluation dashboard. 
+
 ## [1.1.6] - 2026-10-29
 
 ### Fixed
