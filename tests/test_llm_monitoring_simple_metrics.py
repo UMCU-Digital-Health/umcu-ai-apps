@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-pytest.importorskip("nl_core_news_lg")
+pytest.importorskip("nl_core_news_sm")
 
 from umcu_ai_apps.llm_monitoring.pipeline.metrics import (  # noqa: E402
     SIMPLE_METRICS,

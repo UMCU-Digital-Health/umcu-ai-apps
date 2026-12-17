@@ -63,9 +63,8 @@ pipeline stops if the experiment exists with another folder; then choose a new
 uv run mlflow ui --backend-store-uri sqlite:////abs/path/mlflow.db
 ```
 
-The simple metrics download the NLTK data they need (`punkt_tab` and `stopwords`)
-on first use. See `docs/developer-guide/llm-monitoring-metrics.md` for the
-list of metrics.
+See `docs/developer-guide/llm-monitoring-metrics.md` for the list of simple
+metrics.
 
 The LLM-as-a-judge metrics (`completeness`, `faithfulness` and `relevance`, each a
 score from 0 to 1, and `medical_device_check`, the number of statements in which the

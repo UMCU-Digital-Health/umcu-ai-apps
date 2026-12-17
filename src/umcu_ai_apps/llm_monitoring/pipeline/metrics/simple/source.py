@@ -6,8 +6,6 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from rake_nltk import Rake
-
 from umcu_ai_apps.llm_monitoring.pipeline.data import (
     CONTEXT_COLUMN,
     RESPONSE_COLUMN,
@@ -15,8 +13,8 @@ from umcu_ai_apps.llm_monitoring.pipeline.data import (
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import MetricResult, Row
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.text import (
     PLACEHOLDER_PATTERN,
-    ensure_nltk_data,
     get_nlp,
+    is_stopword,
     ngrams,
     split_words,
 )
@@ -211,7 +209,11 @@ class Uniformity:
     top_n: int = 20
 
     def keywords(self, text: str) -> set[str]:
-        """Extract the most frequent words of the RAKE key phrases of a text.
+        """Find the most frequent words of a text that are not stopwords.
+
+        The notebook used RAKE for this, but counted the words of all RAKE
+        phrases, which are exactly the words that are not stopwords or
+        punctuation; the RAKE ranking had no effect.
 
         Parameters
         ----------
@@ -223,11 +225,10 @@ class Uniformity:
         set[str]
             The ``top_n`` keywords, lowercased.
         """
-        ensure_nltk_data()
-        rake = Rake(language="dutch")
-        rake.extract_keywords_from_text(text)
         words = Counter(
-            word for phrase in rake.get_ranked_phrases() for word in phrase.split()
+            word
+            for word in split_words(text.lower(), keep_punctuation=False)
+            if not is_stopword(word)
         )
         return {word for word, _ in words.most_common(self.top_n)}
 
