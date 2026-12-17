@@ -1,10 +1,10 @@
-"""LLM-as-a-judge metric for the completeness of a response."""
+"""LLM-as-a-judge metric for the completeness of a summary."""
 
 import json
 import logging
 from dataclasses import dataclass
 
-from umcu_ai_apps.llm_monitoring.pipeline.data import REQUIRED_COLUMNS, ExportData
+from umcu_ai_apps.llm_monitoring.pipeline.data import ExportData
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import (
     GenerationSettings,
     LLMClient,
@@ -13,42 +13,45 @@ from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import (
 
 logger = logging.getLogger(__name__)
 
+REQUIRED_COLUMNS = ["context", "response", "generation_id"]
+
 SYSTEM_PROMPT = (
-    "You are a meticulous clinical reviewer who evaluates AI-generated discharge "
-    "letters against the patient record. You answer only with valid JSON."
+    "You are a meticulous reviewer who evaluates summaries against the source text "
+    "they were generated from. You answer only with valid JSON."
 )
 
 # Double braces are literal braces for str.format.
 PROMPT_TEMPLATE = """\
-Below are a patient record (the source of truth) and a discharge letter that was \
-generated from it. The texts are in Dutch.
+Below are a source text (the source of truth) and a summary that was generated from \
+it. The texts may be written in any language, for example Dutch.
 
-Evaluate how complete the discharge letter is:
-1. List every clinically important fact from the patient record that belongs in a \
-discharge letter: reason for admission, diagnoses, procedures, complications, \
-relevant test results, consultations, medication changes (including antibiotics and \
-anticoagulation), and follow-up or discharge arrangements. Ignore trivial details \
-such as daily vital signs, meals, visitors or room changes.
-2. For each fact, decide whether the discharge letter mentions it correctly. A fact \
-that is omitted, or that the letter contradicts, is not present.
+Evaluate how complete the summary is:
+1. List the key points of the source text: the information a reader of the summary \
+needs, such as the main facts, findings, decisions, outcomes and follow-up actions. \
+Ignore minor details, repetitions and background that a good summary would \
+reasonably leave out.
+2. For each key point, decide whether the summary conveys it correctly. Paraphrasing \
+is fine. A key point that is omitted, or that the summary contradicts, is not \
+present.
 
-Patient record:
-<record>
+Source text:
+<source>
 {context}
-</record>
+</source>
 
-Discharge letter:
-<letter>
+Summary:
+<summary>
 {response}
-</letter>
+</summary>
 
 Answer with JSON only, in this format:
-{{"facts": [{{"fact": "<short description in English>", "present": true}}]}}
+{{"facts": [{{"fact": "<short description of the key point in English>", \
+"present": true}}]}}
 """
 
 
 def parse_judge_answer(answer: str) -> float | None:
-    """Turn the judge's answer into the fraction of facts that are present.
+    """Turn the judge's answer into the fraction of key points that are present.
 
     Parameters
     ----------
@@ -59,8 +62,8 @@ def parse_judge_answer(answer: str) -> float | None:
     Returns
     -------
     float | None
-        Fraction of facts present in the response, or None if the answer cannot be
-        parsed or lists no facts.
+        Fraction of key points present in the summary, or None if the answer cannot be
+        parsed or lists no key points.
     """
     # Judges often wrap JSON in markdown fences or add text around it.
     start, end = answer.find("{"), answer.rfind("}")
@@ -78,14 +81,14 @@ def parse_judge_answer(answer: str) -> float | None:
 
 @dataclass(frozen=True)
 class Completeness:
-    """LLM-judged completeness of the response with respect to the context.
+    """LLM-judged completeness of a summary with respect to its source text.
 
-    The judge lists the clinically important facts in the context and checks which
-    of them the response contains. Each row gets its own result: the fraction of
-    facts present in its response.
+    The judge lists the key points of the source text (``context``) and checks which
+    of them the summary (``response``) conveys. Each row gets its own result: the
+    fraction of key points present in its summary.
 
     Each row of the export data must contain the ``REQUIRED_COLUMNS``: ``context``
-    (the source text), ``response`` (the generated text) and ``generation_id``.
+    (the source text), ``response`` (the generated summary) and ``generation_id``.
 
     Attributes
     ----------

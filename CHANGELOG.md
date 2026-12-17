@@ -11,9 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added AGENTS.md with coding guidelines for AI coding agents
 - Added scaffold for the llm_monitoring app: metric protocols, metric registry and pipeline (implementation follows during the hackathon)
 - Added MLflow setup for the llm_monitoring pipeline with OpenAI autologging of traces, as optional `llm-monitoring` extra
-- Added the completeness judge metric for llm_monitoring: the judge lists the key facts in the context and the score is the fraction present in the response, one score per generation
-- Added `REQUIRED_COLUMNS` (`context`, `response`, `generation_id`) for llm_monitoring export data
-- `department` of a llm_monitoring metric result is now optional, and a result can be linked to a single generation via `generation_id`
+- Added the completeness judge metric for llm_monitoring: the judge lists the key points of a source text and scores which fraction a generated summary conveys, one score per generation
 
 ## [1.1.6] - 2026-10-29
 
