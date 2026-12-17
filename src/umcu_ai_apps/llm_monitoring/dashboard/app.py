@@ -207,19 +207,38 @@ def project_page(project: str) -> None:
         & (runs["created_at"].dt.date >= start)
         & (runs["created_at"].dt.date <= end)
     ]
+    in_range = in_range.assign(
+        low=in_range["value"] - in_range["std"],
+        high=in_range["value"] + in_range["std"],
+    )
     average = in_range["value"].mean()
     y_min, y_max = y_axis_domain(
-        in_range["value"], average, get_metric_config(metric).max_value
+        pd.concat([in_range["value"], in_range["low"], in_range["high"]]),
+        average,
+        get_metric_config(metric).max_value,
     )
     # nice=False keeps the zoomed range; Altair would otherwise round it outwards,
     # often back to 0.
     y_scale = alt.Scale(domain=[y_min, y_max], zero=False, nice=False)
-    chart = alt.Chart(in_range, mark=alt.MarkDef(type="line", point=True)).encode(
-        x=alt.X("created_at:T", title="Datum monitoring run"),
-        y=alt.Y("value:Q", title=metric, scale=y_scale),
-        tooltip=["created_at:T", alt.Tooltip("value:Q", format=".3f")],
+    base = alt.Chart(in_range).encode(
+        x=alt.X("created_at:T", title="Datum monitoring run")
     )
-    st.altair_chart(add_deviation_bands(chart, average, y_min, y_max), width="stretch")
+    # clip=True: the spread can reach past the possible range of the metric.
+    spread = base.mark_area(opacity=0.2, clip=True).encode(
+        y=alt.Y("low:Q", scale=y_scale), y2="high:Q"
+    )
+    line = base.mark_line(point=True).encode(
+        y=alt.Y("value:Q", title=metric, scale=y_scale),
+        tooltip=[
+            alt.Tooltip("created_at:T", title="Datum"),
+            alt.Tooltip("value:Q", title="Gemiddelde", format=".3f"),
+            alt.Tooltip("std:Q", title="Standaarddeviatie", format=".3f"),
+        ],
+    )
+    chart = alt.LayerChart(layer=[spread, line])
+    # st.altair_chart(add_deviation_bands(chart, average, y_min, y_max), width="stretch")
+    # TODO add deviation bands back once the feature is ready
+    st.altair_chart(chart, width="stretch")
 
     st.subheader("Metadata laatste run")
     latest = runs.loc[runs["created_at"].idxmax()]
@@ -236,15 +255,15 @@ def project_page(project: str) -> None:
 
 
 def add_deviation_bands(
-    chart: alt.Chart, average: float, y_min: float, y_max: float
-) -> alt.LayerChart | alt.Chart:
+    chart: alt.LayerChart, average: float, y_min: float, y_max: float
+) -> alt.LayerChart:
     """Colour the background of a chart by the deviation from the period average.
 
     Within 5% of the average is green, 5-10% yellow and more than 10% red.
 
     Parameters
     ----------
-    chart : alt.Chart
+    chart : alt.LayerChart
         Chart with the values on the y-axis.
     average : float
         Average value of the points in the selected period.
@@ -253,7 +272,7 @@ def add_deviation_bands(
 
     Returns
     -------
-    alt.LayerChart | alt.Chart
+    alt.LayerChart
         The chart on top of the coloured bands, or the chart itself when there are
         no bands (no points, or an average of 0).
     """

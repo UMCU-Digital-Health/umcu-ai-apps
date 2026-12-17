@@ -187,3 +187,12 @@ def test_metric_help_explains_metric_and_change() -> None:
     assert "Flesch-Douma" in metric_help("readability")
     assert "twee weken" in metric_help("readability")
     assert metric_help("unknown_metric").startswith("Het percentage")
+
+
+def test_filter_results_adds_std_over_patients() -> None:
+    results = make_results([0.4, 0.6], days=[0, 0]).assign(
+        monitoring_run_id=1, model="gpt-4o"
+    )
+    runs = filter_results(results, "ontslagbrieven")
+    assert runs["value"].tolist() == [pytest.approx(0.5)]
+    assert runs["std"].tolist() == [pytest.approx(0.1414, abs=1e-4)]

@@ -209,7 +209,7 @@ def load_database_results(db_env: Literal["PROD", "ACC", "DEBUG"]) -> pd.DataFra
 def filter_results(
     results: pd.DataFrame, project: str, department: str = ALL_DEPARTMENTS
 ) -> pd.DataFrame:
-    """Select one project and department, averaged per run and metric.
+    """Select one project and department, averaged over patients per run and metric.
 
     Parameters
     ----------
@@ -224,7 +224,9 @@ def filter_results(
     -------
     pd.DataFrame
         One row per run and metric with the columns ``monitoring_run_id``,
-        ``created_at``, ``model``, ``mlflow_run_id``, ``metric_name`` and ``value``.
+        ``created_at``, ``model``, ``mlflow_run_id``, ``metric_name``, ``value``
+        (mean over patients) and ``std`` (standard deviation over patients, NaN for
+        a single patient).
     """
     selected = results[(results["project"] == project)]
     if department != ALL_DEPARTMENTS:
@@ -235,7 +237,7 @@ def filter_results(
     return selected.groupby(
         ["monitoring_run_id", "created_at", "model", "mlflow_run_id", "metric_name"],
         as_index=False,
-    )["value"].mean()
+    ).agg(value=("value", "mean"), std=("value", "std"))
 
 
 def compare_latest_run(runs: pd.DataFrame) -> pd.DataFrame:

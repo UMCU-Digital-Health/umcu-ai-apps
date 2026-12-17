@@ -49,7 +49,9 @@ het gemiddelde over alle patiënten in de run.
   metric voor de grafiek en de periode. De afdeling geldt ook voor de waarden van
   de laatste run. Heeft een afdeling in een run geen patiënten, dan ontbreekt die
   run in de grafiek van die afdeling.
-- **Grafiek**: de waarde van de gekozen metric per monitoring run. De y-as zoomt in
+- **Grafiek**: de waarde van de gekozen metric per monitoring run, gemiddeld over
+  de patiënten in de run. De lichte band om de lijn is de spreiding over de
+  patiënten: het gemiddelde plus en min één standaarddeviatie. De y-as zoomt in
   op de data van de gekozen periode, zodat kleine verschillen goed zichtbaar zijn.
   Let op: de y-as begint daardoor meestal niet bij 0. De as blijft wel binnen de
   mogelijke waarden van de metric (0 tot 1, of 0 tot 100 voor `readability`).
