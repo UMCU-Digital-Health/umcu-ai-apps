@@ -4,6 +4,7 @@ The processing follows the notebook the metrics were ported from:
 https://github.com/yuwenchen31/automatic_evaluation_clinical_summary/blob/master/dutch_summary/metric_calculation.ipynb
 """
 
+import re
 import string
 from functools import cache, lru_cache
 
@@ -22,6 +23,9 @@ NLTK_PACKAGES = {
 }
 # Anonymisation placeholders such as [PERSOON-1] say nothing about content quality.
 PLACEHOLDER_PARTS = ("leeftijd", "persoon", "ziekenhuis")
+PLACEHOLDER_PATTERN = re.compile(
+    r"\[(?:" + "|".join(PLACEHOLDER_PARTS) + r")(?:-\d+)?\]", re.IGNORECASE
+)
 
 
 @cache

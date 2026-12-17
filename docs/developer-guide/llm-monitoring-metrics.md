@@ -58,6 +58,7 @@ geen score.
 | `density` | Gemiddelde lengte van de letterlijk overgenomen stukken; hoger is extractiever. |
 | `compression` | Lengte van het dossier gedeeld door de lengte van het document. |
 | `novel_1gram`, `novel_2gram` | Percentage unieke woorden of woordparen dat niet in het dossier staat, zonder hoofdletters en leestekens. Een stijging kan wijzen op verzonnen inhoud. |
+| `novel_numbers` | Percentage unieke getallen en datums in het document dat niet in het dossier staat. Datums worden in dezelfde vorm gezet (`07-05-2025` = `2025-05-07`), getallen op waarde (`2,5` = `2.5`). Documenten zonder getallen krijgen geen score. Een datum die alleen in woorden of zonder jaartal in het dossier staat, telt als nieuw. Een datum die wel in het dossier staat maar bij een andere gebeurtenis hoort, wordt niet opgemerkt. Romeinse cijfers (zoals Schatzker IV) worden niet herkend. |
 | `uniformity` | Hoe gelijkmatig de kernwoorden van het document over het dossier verspreid zijn (0-1). |
 | `sari` | Hoe goed het document woorden uit het dossier behoudt, weglaat en toevoegt, vergeleken met de referentie (0-100). |
 
@@ -67,6 +68,8 @@ geen score.
 |---|---|
 | `self_bleu` | Gemiddelde BLEU van elke zin tegen de andere zinnen; hoger is meer herhaling. |
 | `readability` | Flesch-Douma, de Nederlandse variant van Flesch Reading Ease; hoger is makkelijker leesbaar. |
+| `response_length` | Aantal woorden in het document, zonder leestekens. |
+| `placeholders` | Aantal anonimiseringsplaceholders, zoals `[PERSOON-1]`, in het document. |
 
 ## Verschillen met de notebook
 
