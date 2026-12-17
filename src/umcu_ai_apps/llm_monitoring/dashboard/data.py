@@ -165,7 +165,8 @@ def load_mock_results() -> pd.DataFrame:
         Same columns as ``load_results``.
     """
     runs = pd.read_csv(MOCK_DIR / "monitoring_run.csv", parse_dates=["created_at"])
-    results = pd.read_csv(MOCK_DIR / "metric_result.csv")
+    # The ids look numeric, but are strings in the database.
+    results = pd.read_csv(MOCK_DIR / "metric_result.csv", dtype={"reference_id": str})
     return results.merge(
         runs, left_on="monitoring_run_id", right_on="id", suffixes=("", "_run")
     ).drop(columns="id_run")
@@ -187,6 +188,7 @@ def load_database_results(db_env: Literal["PROD", "ACC", "DEBUG"]) -> pd.DataFra
     query = select(
         MetricResultRecord.id,
         MetricResultRecord.monitoring_run_id,
+        MetricResultRecord.reference_id,
         MetricResultRecord.metric_name,
         MetricResultRecord.metric_type,
         MetricResultRecord.value,

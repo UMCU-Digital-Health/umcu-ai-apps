@@ -112,7 +112,7 @@ Wil je weten wat er aan de hand is, open dan de pagina van de tool in de zijbalk
 daar zie je per afdeling het verloop over de tijd en de metadata van de laatste
 run, zoals het model.
 
-De waarden in dit overzicht zijn het gemiddelde over alle afdelingen.
+De waarden in dit overzicht zijn het gemiddelde over alle patiënten in de run.
 """
         )
 
