@@ -1,16 +1,12 @@
 from collections import Counter
 from dataclasses import dataclass
-from math import log, nan
+from math import isnan, log, nan
 
-from umcu_ai_apps.llm_monitoring.pipeline.data import ExportData
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import MetricResult
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.scoring import (
+from umcu_ai_apps.llm_monitoring.pipeline.data import (
     REFERENCE_COLUMN,
     RESPONSE_COLUMN,
-    Row,
-    Scores,
-    score_per_generation,
 )
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import MetricResult, Row
 
 
 def _kl_divergence(p: list[float], q: list[float]) -> float:
@@ -61,14 +57,9 @@ class JsDivergence:
 
     name: str = "js_divergence"
 
-    def compute(self, data: ExportData) -> list[MetricResult]:
-        """Compute the JS divergence, see ``SimpleMetric.compute``."""
-        return score_per_generation(
-            data, self.score, (RESPONSE_COLUMN, REFERENCE_COLUMN)
-        )
-
-    def score(self, row: Row) -> Scores:
-        """Score one row, see ``score_per_generation``."""
-        return {
-            "js_divergence": js_divergence(row[RESPONSE_COLUMN], row[REFERENCE_COLUMN])
-        }
+    def compute(self, row: Row) -> list[MetricResult]:
+        """Compute the metric for one generation, see ``SimpleMetric.compute``."""
+        score = js_divergence(row[RESPONSE_COLUMN], row[REFERENCE_COLUMN])
+        if isnan(score):
+            return []
+        return [MetricResult("js_divergence", "simple", score)]

@@ -4,15 +4,11 @@ from statistics import mean
 
 from rouge_metric import PyRouge
 
-from umcu_ai_apps.llm_monitoring.pipeline.data import ExportData
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import MetricResult
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.scoring import (
+from umcu_ai_apps.llm_monitoring.pipeline.data import (
     REFERENCE_COLUMN,
     RESPONSE_COLUMN,
-    Row,
-    Scores,
-    score_per_generation,
 )
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import MetricResult, Row
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.text import (
     lemmatize,
     split_sentences,
@@ -54,21 +50,16 @@ class Rouge:
 
     name: str = "rouge"
 
-    def compute(self, data: ExportData) -> list[MetricResult]:
-        """Compute ROUGE, see ``SimpleMetric.compute``."""
-        return score_per_generation(
-            data, self.score, (RESPONSE_COLUMN, REFERENCE_COLUMN)
-        )
-
-    def score(self, row: Row) -> Scores:
-        """Score one row, see ``score_per_generation``."""
+    def compute(self, row: Row) -> list[MetricResult]:
+        """Compute the metric for one generation, see ``SimpleMetric.compute``."""
         scores = _ROUGE.evaluate(
             [lemmatize(row[RESPONSE_COLUMN])], [[lemmatize(row[REFERENCE_COLUMN])]]
         )
-        return {
+        values = {
             result_name: scores[rouge_name]["f"]
             for rouge_name, result_name in _ROUGE_RESULT_NAMES.items()
         }
+        return [MetricResult(name, "simple", value) for name, value in values.items()]
 
 
 @dataclass(frozen=True)
@@ -87,12 +78,8 @@ class Redundancy:
 
     name: str = "redundancy"
 
-    def compute(self, data: ExportData) -> list[MetricResult]:
-        """Compute redundancy, see ``SimpleMetric.compute``."""
-        return score_per_generation(data, self.score, (RESPONSE_COLUMN,))
-
-    def score(self, row: Row) -> Scores:
-        """Score one row, see ``score_per_generation``."""
+    def compute(self, row: Row) -> list[MetricResult]:
+        """Compute the metric for one generation, see ``SimpleMetric.compute``."""
         # The notebook used rouge-score, whose tokenizer drops characters such as
         # "ë"; lowercasing with rouge-metric keeps Dutch words intact.
         sentences = [s.lower() for s in split_sentences(row[RESPONSE_COLUMN])]
@@ -102,9 +89,10 @@ class Redundancy:
             scores = _REDUNDANCY_ROUGE.evaluate([first], [[second]])
             for name in names:
                 pair_scores[name].append(scores[name]["f"])
-        return {
+        values = {
             f"redundancy_rouge_{suffix}": mean(pair_scores[name])
             if pair_scores[name]
             else 0.0
             for name, suffix in names.items()
         }
+        return [MetricResult(name, "simple", value) for name, value in values.items()]

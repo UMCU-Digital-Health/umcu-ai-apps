@@ -3,15 +3,11 @@ from statistics import mean
 
 from sacrebleu.metrics import BLEU
 
-from umcu_ai_apps.llm_monitoring.pipeline.data import ExportData
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import MetricResult
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.scoring import (
+from umcu_ai_apps.llm_monitoring.pipeline.data import (
     REFERENCE_COLUMN,
     RESPONSE_COLUMN,
-    Row,
-    Scores,
-    score_per_generation,
 )
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import MetricResult, Row
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.text import split_sentences
 
 _BLEU = BLEU()
@@ -31,19 +27,13 @@ class Bleu:
 
     name: str = "bleu"
 
-    def compute(self, data: ExportData) -> list[MetricResult]:
-        """Compute BLEU, see ``SimpleMetric.compute``."""
-        return score_per_generation(
-            data, self.score, (RESPONSE_COLUMN, REFERENCE_COLUMN)
-        )
-
-    def score(self, row: Row) -> Scores:
-        """Score one row, see ``score_per_generation``."""
+    def compute(self, row: Row) -> list[MetricResult]:
+        """Compute the metric for one generation, see ``SimpleMetric.compute``."""
         result = _BLEU.corpus_score([row[RESPONSE_COLUMN]], [[row[REFERENCE_COLUMN]]])
         scores = {"bleu": result.score}
         for n, precision in enumerate(result.precisions, start=1):
             scores[f"bleu_precision_{n}"] = precision
-        return scores
+        return [MetricResult(name, "simple", value) for name, value in scores.items()]
 
 
 @dataclass(frozen=True)
@@ -61,15 +51,11 @@ class SelfBleu:
 
     name: str = "self_bleu"
 
-    def compute(self, data: ExportData) -> list[MetricResult]:
-        """Compute Self-BLEU, see ``SimpleMetric.compute``."""
-        return score_per_generation(data, self.score, (RESPONSE_COLUMN,))
-
-    def score(self, row: Row) -> Scores:
-        """Score one row, see ``score_per_generation``."""
+    def compute(self, row: Row) -> list[MetricResult]:
+        """Compute the metric for one generation, see ``SimpleMetric.compute``."""
         sentences = split_sentences(row[RESPONSE_COLUMN])
         if len(sentences) < 2:
-            return {}
+            return []
         # The notebook returned inside the loop, so it only scored the first
         # sentence; here every sentence is scored, as its description intends.
         scores = [
@@ -79,4 +65,4 @@ class SelfBleu:
             ).score
             for i, sentence in enumerate(sentences)
         ]
-        return {"self_bleu": mean(scores)}
+        return [MetricResult("self_bleu", "simple", mean(scores))]

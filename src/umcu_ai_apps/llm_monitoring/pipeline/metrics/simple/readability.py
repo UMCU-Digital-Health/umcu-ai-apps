@@ -1,14 +1,10 @@
 import string
 from dataclasses import dataclass
 
-from umcu_ai_apps.llm_monitoring.pipeline.data import ExportData
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import MetricResult
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.scoring import (
+from umcu_ai_apps.llm_monitoring.pipeline.data import (
     RESPONSE_COLUMN,
-    Row,
-    Scores,
-    score_per_generation,
 )
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import MetricResult, Row
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.text import (
     parse,
     split_sentences,
@@ -31,16 +27,12 @@ class Readability:
 
     name: str = "readability"
 
-    def compute(self, data: ExportData) -> list[MetricResult]:
-        """Compute readability, see ``SimpleMetric.compute``."""
-        return score_per_generation(data, self.score, (RESPONSE_COLUMN,))
-
-    def score(self, row: Row) -> Scores:
-        """Score one row, see ``score_per_generation``."""
+    def compute(self, row: Row) -> list[MetricResult]:
+        """Compute the metric for one generation, see ``SimpleMetric.compute``."""
         text = row[RESPONSE_COLUMN]
         words = [t for t in split_words(text) if t not in string.punctuation]
         if not words:
-            return {}
+            return []
         syllables = sum(token._.syllables_count or 0 for token in parse(text))
         # The notebook divided the syllables by all tokens, punctuation included;
         # its own formula divides by the number of words.
@@ -49,4 +41,4 @@ class Readability:
             - 1.015 * len(words) / len(split_sentences(text))
             - 84.6 * syllables / len(words)
         )
-        return {"readability": score}
+        return [MetricResult("readability", "simple", score)]

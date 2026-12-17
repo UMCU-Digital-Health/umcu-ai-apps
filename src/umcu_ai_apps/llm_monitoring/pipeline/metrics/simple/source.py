@@ -7,15 +7,11 @@ from dataclasses import dataclass
 
 from rake_nltk import Rake
 
-from umcu_ai_apps.llm_monitoring.pipeline.data import ExportData
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import MetricResult
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.scoring import (
+from umcu_ai_apps.llm_monitoring.pipeline.data import (
     CONTEXT_COLUMN,
     RESPONSE_COLUMN,
-    Row,
-    Scores,
-    score_per_generation,
 )
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import MetricResult, Row
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.text import (
     ensure_nltk_data,
     get_nlp,
@@ -87,23 +83,20 @@ class Fragments:
 
     name: str = "fragments"
 
-    def compute(self, data: ExportData) -> list[MetricResult]:
-        """Compute fragment metrics, see ``SimpleMetric.compute``."""
-        return score_per_generation(data, self.score, (RESPONSE_COLUMN, CONTEXT_COLUMN))
-
-    def score(self, row: Row) -> Scores:
-        """Score one row, see ``score_per_generation``."""
+    def compute(self, row: Row) -> list[MetricResult]:
+        """Compute the metric for one generation, see ``SimpleMetric.compute``."""
         tokenizer = get_nlp().tokenizer
         summary = [token.text.lower() for token in tokenizer(row[RESPONSE_COLUMN])]
         text = [token.text.lower() for token in tokenizer(row[CONTEXT_COLUMN])]
         lengths = extractive_fragments(summary, text)
         density = sum(length**2 for length in lengths) / len(summary)
-        return {
+        values = {
             "coverage": sum(lengths) / len(summary),
             "density": density,
             "compression": len(text) / len(summary),
             "abstractivity": 1 - density / len(summary),
         }
+        return [MetricResult(name, "simple", value) for name, value in values.items()]
 
 
 @dataclass(frozen=True)
@@ -121,21 +114,17 @@ class NovelNgrams:
 
     name: str = "novel_ngrams"
 
-    def compute(self, data: ExportData) -> list[MetricResult]:
-        """Compute novel n-gram percentages, see ``SimpleMetric.compute``."""
-        return score_per_generation(data, self.score, (RESPONSE_COLUMN, CONTEXT_COLUMN))
-
-    def score(self, row: Row) -> Scores:
-        """Score one row, see ``score_per_generation``."""
+    def compute(self, row: Row) -> list[MetricResult]:
+        """Compute the metric for one generation, see ``SimpleMetric.compute``."""
         summary = row[RESPONSE_COLUMN].lower().split()
         source = row[CONTEXT_COLUMN].lower().split()
-        scores: Scores = {}
+        scores: dict[str, float] = {}
         for n in (1, 2):
             summary_ngrams = set(ngrams(summary, n))
             if summary_ngrams:
                 novel = summary_ngrams - set(ngrams(source, n))
                 scores[f"novel_{n}gram"] = len(novel) / len(summary_ngrams) * 100
-        return scores
+        return [MetricResult(name, "simple", value) for name, value in scores.items()]
 
 
 @dataclass(frozen=True)
@@ -158,10 +147,6 @@ class Uniformity:
     name: str = "uniformity"
     top_n: int = 20
 
-    def compute(self, data: ExportData) -> list[MetricResult]:
-        """Compute uniformity, see ``SimpleMetric.compute``."""
-        return score_per_generation(data, self.score, (RESPONSE_COLUMN, CONTEXT_COLUMN))
-
     def keywords(self, text: str) -> set[str]:
         """Extract the most frequent words of the RAKE key phrases of a text.
 
@@ -183,8 +168,8 @@ class Uniformity:
         )
         return {word for word, _ in words.most_common(self.top_n)}
 
-    def score(self, row: Row) -> Scores:
-        """Score one row, see ``score_per_generation``."""
+    def compute(self, row: Row) -> list[MetricResult]:
+        """Compute the metric for one generation, see ``SimpleMetric.compute``."""
         keywords = self.keywords(row[RESPONSE_COLUMN])
         source = split_words(row[CONTEXT_COLUMN].lower())
         deciles = [
@@ -193,7 +178,7 @@ class Uniformity:
             if word in keywords
         ]
         if not deciles:
-            return {}
+            return []
         counts = Counter(deciles).values()
         entropy = -sum(c / len(deciles) * math.log(c / len(deciles)) for c in counts)
-        return {"uniformity": entropy / math.log(10)}
+        return [MetricResult("uniformity", "simple", entropy / math.log(10))]

@@ -34,9 +34,10 @@ De metrics rekenen op de export zoals `load_export` die laadt (zie
 De metrics worden per generatie berekend en niet geaggregeerd: elke score wordt in de
 tabel `metric_result` opgeslagen met de `generation_id` als `reference_id` (nu de
 encounter-id). Gemiddelden, bijvoorbeeld per afdeling of per periode,
-worden later in de UI berekend. Een generatie zonder `reference` krijgt geen scores voor
-de metrics die een referentie nodig hebben; ontbreekt de kolom `reference` helemaal, dan
-slaat de pipeline die metrics over.
+worden later in de UI berekend. `run_pipeline` loopt over de generaties en roept per
+generatie elke metric aan. Faalt een metric op een generatie, bijvoorbeeld omdat
+`reference` ontbreekt, dan wordt de fout gelogd en krijgt die generatie voor die metric
+geen score.
 
 ## Metrics
 

@@ -6,9 +6,9 @@ Attributes are read-only properties in the protocols, so frozen dataclasses matc
 """
 
 from dataclasses import dataclass
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 
-from umcu_ai_apps.llm_monitoring.pipeline.data import ExportData
+type Row = dict[str, Any]
 
 
 @dataclass
@@ -45,8 +45,6 @@ class GenerationSettings:
     ----------
     model : str
         Name of the model to use.
-    temperature : float
-        Sampling temperature.
     max_tokens : int | None
         Maximum number of tokens to generate.
     system_prompt : str | None
@@ -54,7 +52,6 @@ class GenerationSettings:
     """
 
     model: str
-    temperature: float = 0.0
     max_tokens: int | None = None
     system_prompt: str | None = None
 
@@ -81,32 +78,38 @@ class LLMClient(Protocol):
 
 
 class SimpleMetric(Protocol):
-    """A metric that is computed from the export data alone, e.g. ROUGE."""
+    """A metric that is computed from the texts of one generation, e.g. ROUGE.
+
+    The pipeline loops over the generations of the export and computes each one.
+    """
 
     @property
     def name(self) -> str:
         """Name of the metric."""
         ...
 
-    def compute(self, data: ExportData) -> list[MetricResult]:
-        """Compute the metric.
+    def compute(self, row: Row) -> list[MetricResult]:
+        """Compute the metric for one generation.
 
         Parameters
         ----------
-        data : ExportData
-            The export data.
+        row : Row
+            The generation, by column name.
 
         Returns
         -------
         list[MetricResult]
-            The computed values.
+            The computed values, e.g. ``bleu`` and ``bleu_precision_1``. A value that
+            is undefined for the generation is left out. The pipeline fills in
+            ``generation_id`` and ``department``.
         """
         ...
 
 
 class JudgeMetric(Protocol):
-    """A metric that uses an LLM as a judge.
+    """A metric that uses an LLM as a judge on the texts of one generation.
 
+    The pipeline loops over the generations of the export and judges each one.
     ``prompt_template`` and ``settings`` are part of the protocol so the pipeline
     can log them to MLflow: changing the prompt changes the metric.
     """
@@ -126,19 +129,25 @@ class JudgeMetric(Protocol):
         """Settings used when calling the judge LLM."""
         ...
 
-    def compute(self, data: ExportData, llm: LLMClient) -> list[MetricResult]:
-        """Compute the metric.
+    def compute(self, row: Row, llm: LLMClient) -> list[MetricResult]:
+        """Compute the metric for one generation.
 
         Parameters
         ----------
-        data : ExportData
-            The export data.
+        row : Row
+            The generation, by column name.
         llm : LLMClient
             Connection to the LLM that acts as judge.
 
         Returns
         -------
         list[MetricResult]
-            The computed values.
+            The computed values. The pipeline fills in ``generation_id`` and
+            ``department``.
+
+        Raises
+        ------
+        ValueError
+            If the answer of the judge cannot be turned into a score.
         """
         ...

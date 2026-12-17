@@ -28,6 +28,12 @@ Optional columns, which may be absent or contain missing values
 REQUIRED_COLUMNS = ["generation_id", "context", "response"]
 OPTIONAL_COLUMNS = ["reference", "department"]
 
+GENERATION_ID_COLUMN = "generation_id"
+CONTEXT_COLUMN = "context"
+RESPONSE_COLUMN = "response"
+REFERENCE_COLUMN = "reference"
+DEPARTMENT_COLUMN = "department"
+
 REFERENCE_DESCRIPTION = "Ontslagbrief"
 
 

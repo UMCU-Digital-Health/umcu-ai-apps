@@ -8,16 +8,12 @@ from dataclasses import dataclass
 
 from sacrebleu.tokenizers.tokenizer_13a import Tokenizer13a
 
-from umcu_ai_apps.llm_monitoring.pipeline.data import ExportData
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import MetricResult
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.scoring import (
+from umcu_ai_apps.llm_monitoring.pipeline.data import (
     CONTEXT_COLUMN,
     REFERENCE_COLUMN,
     RESPONSE_COLUMN,
-    Row,
-    Scores,
-    score_per_generation,
 )
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import MetricResult, Row
 
 _TOKENIZER = Tokenizer13a()
 
@@ -151,17 +147,11 @@ class Sari:
 
     name: str = "sari"
 
-    def compute(self, data: ExportData) -> list[MetricResult]:
-        """Compute SARI, see ``SimpleMetric.compute``."""
-        return score_per_generation(
-            data, self.score, (RESPONSE_COLUMN, REFERENCE_COLUMN, CONTEXT_COLUMN)
-        )
-
-    def score(self, row: Row) -> Scores:
-        """Score one row, see ``score_per_generation``."""
+    def compute(self, row: Row) -> list[MetricResult]:
+        """Compute the metric for one generation, see ``SimpleMetric.compute``."""
         score = sari_sentence(
             normalize(row[CONTEXT_COLUMN]),
             normalize(row[RESPONSE_COLUMN]),
             [normalize(row[REFERENCE_COLUMN])],
         )
-        return {"sari": 100 * score}
+        return [MetricResult("sari", "simple", 100 * score)]

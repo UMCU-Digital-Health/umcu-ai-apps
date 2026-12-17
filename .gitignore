@@ -151,3 +151,6 @@ dmypy.json
 
 # Cython debug symbols
 cython_debug/
+
+# Agent skills linked from installed packages, they point into the local .venv
+.claude/skills/mlflow-*

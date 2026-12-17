@@ -1,12 +1,14 @@
 import math
 
-import pandas as pd
 import pytest
 
 pytest.importorskip("nl_core_news_lg")
 
 from umcu_ai_apps.llm_monitoring.pipeline.metrics import (  # noqa: E402
     SIMPLE_METRICS,
+)
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import (  # noqa: E402
+    MetricResult,
 )
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.bleu import (  # noqa: E402
     Bleu,
@@ -21,9 +23,6 @@ from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.diversity import (  # n
 )
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.sari import (  # noqa: E402
     Sari,
-)
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.scoring import (  # noqa: E402
-    score_per_generation,
 )
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.source import (  # noqa: E402
     extractive_fragments,
@@ -58,100 +57,43 @@ def make_row(**columns: str) -> dict[str, str]:
     return row
 
 
+def values(results: list[MetricResult]) -> dict[str, float]:
+    return {r.metric_name: r.value for r in results}
+
+
 @pytest.mark.parametrize("metric", SIMPLE_METRICS, ids=lambda m: m.name)
 def test_metric_smoke(metric):
-    data = pd.DataFrame([make_row(), make_row(generation_id="2")])
-
-    results = metric.compute(data)
+    results = metric.compute(make_row())
 
     assert results
-    assert {r.generation_id for r in results} == {"1", "2"}
     assert all(r.metric_type == "simple" for r in results)
     assert all(math.isfinite(r.value) for r in results)
 
 
 def test_metric_names_are_unique():
-    data = pd.DataFrame([make_row()])
-
     names = [metric.name for metric in SIMPLE_METRICS]
-    results = [r.metric_name for m in SIMPLE_METRICS for r in m.compute(data)]
+    results = [r.metric_name for m in SIMPLE_METRICS for r in m.compute(make_row())]
 
     assert len(names) == len(set(names))
     assert len(results) == len(set(results))
 
 
-def test_reference_metrics_skip_generations_without_reference():
-    data = pd.DataFrame(
-        [
-            make_row(),
-            {**make_row(generation_id="2"), "reference": None},
-            make_row(generation_id="3", reference=" "),
-        ]
-    )
-
-    assert {r.generation_id for r in Bleu().compute(data)} == {"1"}
-    assert {r.generation_id for r in SelfBleu().compute(data)} == {"1", "2", "3"}
-
-
-def test_reference_metrics_skip_export_without_reference_column():
-    data = pd.DataFrame([make_row()]).drop(columns="reference")
-
-    assert Bleu().compute(data) == []
-    assert SelfBleu().compute(data)
-
-
-def test_score_per_generation_keeps_each_generation_and_skips_nan():
-    data = pd.DataFrame({"generation_id": [1, 2, 3], "text": ["1", "3", "nan"]})
-
-    results = score_per_generation(
-        data, lambda row: {"value": float(row["text"])}, ("text",)
-    )
-    no_results = score_per_generation(data, lambda row: {}, ("text",))
-
-    assert [(r.generation_id, r.value) for r in results] == [("1", 1.0), ("2", 3.0)]
-    assert no_results == []
-
-
-def test_score_per_generation_adds_department_if_filled():
-    data = pd.DataFrame(
-        {
-            "generation_id": [1, 2, 3],
-            "text": ["1", "2", "3"],
-            "department": ["ORT", None, " "],
-        }
-    )
-
-    results = score_per_generation(
-        data, lambda row: {"value": float(row["text"])}, ("text",)
-    )
-    without_column = score_per_generation(
-        data.drop(columns="department"), lambda row: {"value": 1.0}, ("text",)
-    )
-
-    assert [(r.generation_id, r.department) for r in results] == [
-        ("1", "ORT"),
-        ("2", None),
-        ("3", None),
-    ]
-    assert all(r.department is None for r in without_column)
-
-
 def test_identical_texts_score_maximal_overlap():
     row = make_row(response=REFERENCE)
 
-    assert Bleu().score(row)["bleu"] == pytest.approx(100)
-    assert Chrf().score(row)["chrf_plus"] == pytest.approx(100)
+    assert values(Bleu().compute(row))["bleu"] == pytest.approx(100)
+    assert values(Chrf().compute(row))["chrf_plus"] == pytest.approx(100)
     assert js_divergence(REFERENCE, REFERENCE) == pytest.approx(0)
 
 
 def test_sari_is_maximal_when_everything_is_identical():
     row = make_row(response=CONTEXT, reference=CONTEXT)
 
-    assert Sari().score(row)["sari"] == pytest.approx(100)
+    assert values(Sari().compute(row))["sari"] == pytest.approx(100)
 
 
 def test_self_bleu_skips_single_sentence():
-    assert SelfBleu().score(make_row(response="Eén enkele zin.")) == {}
+    assert SelfBleu().compute(make_row(response="Eén enkele zin.")) == []
 
 
 def test_js_divergence_without_overlap_is_nan():

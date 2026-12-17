@@ -2,14 +2,10 @@
 
 from dataclasses import dataclass
 
-from umcu_ai_apps.llm_monitoring.pipeline.data import ExportData
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import MetricResult
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.scoring import (
+from umcu_ai_apps.llm_monitoring.pipeline.data import (
     RESPONSE_COLUMN,
-    Row,
-    Scores,
-    score_per_generation,
 )
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import MetricResult, Row
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.text import (
     ngrams,
     parse,
@@ -104,20 +100,16 @@ class Mtld:
 
     name: str = "mtld"
 
-    def compute(self, data: ExportData) -> list[MetricResult]:
-        """Compute MTLD, see ``SimpleMetric.compute``."""
-        return score_per_generation(data, self.score, (RESPONSE_COLUMN,))
-
-    def score(self, row: Row) -> Scores:
-        """Score one row, see ``score_per_generation``."""
+    def compute(self, row: Row) -> list[MetricResult]:
+        """Compute the metric for one generation, see ``SimpleMetric.compute``."""
         tokens = [
             f"{token.lemma_}_{token.pos_}"
             for token in parse(row[RESPONSE_COLUMN])
             if token.pos_ not in ("PUNCT", "SPACE")
         ]
         if not tokens:
-            return {}
-        return {"mtld": mtld(tokens)}
+            return []
+        return [MetricResult("mtld", "simple", mtld(tokens))]
 
 
 @dataclass(frozen=True)
@@ -134,10 +126,9 @@ class DistinctN:
 
     name: str = "distinct_n"
 
-    def compute(self, data: ExportData) -> list[MetricResult]:
-        """Compute distinct-n, see ``SimpleMetric.compute``."""
-        return score_per_generation(data, self.score, (RESPONSE_COLUMN,))
-
-    def score(self, row: Row) -> Scores:
-        """Score one row, see ``score_per_generation``."""
-        return {f"distinct_{n}": distinct_n(row[RESPONSE_COLUMN], n) for n in (1, 2, 3)}
+    def compute(self, row: Row) -> list[MetricResult]:
+        """Compute the metric for one generation, see ``SimpleMetric.compute``."""
+        return [
+            MetricResult(f"distinct_{n}", "simple", distinct_n(row[RESPONSE_COLUMN], n))
+            for n in (1, 2, 3)
+        ]
