@@ -1,9 +1,8 @@
 """Runs all registered metrics on an export and writes the results."""
 
+import asyncio
 import logging
-from collections.abc import Callable
 from dataclasses import replace
-from functools import partial
 
 import mlflow
 from sqlalchemy.orm import sessionmaker
@@ -20,6 +19,7 @@ from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import (
     LLMClient,
     MetricResult,
     Row,
+    SimpleMetric,
 )
 from umcu_ai_apps.llm_monitoring.pipeline.writers import (
     write_to_database,
@@ -28,19 +28,12 @@ from umcu_ai_apps.llm_monitoring.pipeline.writers import (
 
 logger = logging.getLogger(__name__)
 
+# Judge calls mostly wait on the LLM, so they run concurrently; the limit keeps
+# the number of open requests within the rate limit of the deployment.
+MAX_CONCURRENT_JUDGE_CALLS = 10
 
-def _run_metric(
-    name: str, row: Row, compute: Callable[[], list[MetricResult]]
-) -> list[MetricResult]:
-    # One broken metric should not prevent the other metrics from being reported.
-    try:
-        results = compute()
-    except Exception:
-        logger.exception(
-            f"Metric {name} failed on generation {row[GENERATION_ID_COLUMN]}, "
-            "skipping it."
-        )
-        return []
+
+def _for_generation(results: list[MetricResult], row: Row) -> list[MetricResult]:
     return [
         replace(
             result,
@@ -51,6 +44,44 @@ def _run_metric(
     ]
 
 
+def _log_failure(name: str, row: Row) -> None:
+    # One broken metric should not prevent the other metrics from being reported.
+    logger.exception(
+        f"Metric {name} failed on generation {row[GENERATION_ID_COLUMN]}, skipping it."
+    )
+
+
+def _run_metric(metric: SimpleMetric, row: Row) -> list[MetricResult]:
+    try:
+        results = metric.compute(row)
+    except Exception:
+        _log_failure(metric.name, row)
+        return []
+    return _for_generation(results, row)
+
+
+async def _run_judge(
+    metric: JudgeMetric, row: Row, llm: LLMClient, limit: asyncio.Semaphore
+) -> list[MetricResult]:
+    async with limit:
+        try:
+            results = await metric.compute(row, llm)
+        except Exception:
+            _log_failure(metric.name, row)
+            return []
+    return _for_generation(results, row)
+
+
+async def _run_judges(
+    rows: list[Row], metrics: list[JudgeMetric], llm: LLMClient
+) -> list[MetricResult]:
+    limit = asyncio.Semaphore(MAX_CONCURRENT_JUDGE_CALLS)
+    per_call = await asyncio.gather(
+        *(_run_judge(metric, row, llm, limit) for row in rows for metric in metrics)
+    )
+    return [result for results in per_call for result in results]
+
+
 def run_pipeline(
     export: ExportInfo,
     session_factory: sessionmaker,
@@ -58,7 +89,9 @@ def run_pipeline(
 ) -> None:
     """Compute all metrics on an export and write them to MLflow and the database.
 
-    Every metric scores every generation (row) of the export.
+    Every metric scores every generation (row) of the export. The judge metrics
+    run concurrently, after the simple metrics. Must not be called from a running
+    event loop, as it starts its own for the judge metrics.
 
     Parameters
     ----------
@@ -70,7 +103,7 @@ def run_pipeline(
         Connection to the LLM used by judge metrics. If None, judge metrics are
         skipped.
     """
-    data = load_export(export)
+    rows: list[Row] = load_export(export).to_dict("records")
 
     judge_metrics: list[JudgeMetric] = [] if llm is None else JUDGE_METRICS
     if llm is None:
@@ -82,14 +115,11 @@ def run_pipeline(
         tags={"project": export.project, "model": export.model}
     ) as run:
         results: list[MetricResult] = []
-        for row in data.to_dict("records"):
+        for row in rows:
             for metric in SIMPLE_METRICS:
-                results += _run_metric(metric.name, row, partial(metric.compute, row))
-            if llm is not None:
-                for metric in judge_metrics:
-                    results += _run_metric(
-                        metric.name, row, partial(metric.compute, row, llm)
-                    )
+                results += _run_metric(metric, row)
+        if llm is not None:
+            results += asyncio.run(_run_judges(rows, judge_metrics, llm))
 
         write_to_mlflow(results, judge_metrics)
 

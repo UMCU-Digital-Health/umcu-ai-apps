@@ -154,3 +154,6 @@ cython_debug/
 
 # Agent skills linked from installed packages, they point into the local .venv
 .claude/skills/mlflow-*
+
+# MLflow traces contain the prompts sent to the judge, including patient data
+traces.json

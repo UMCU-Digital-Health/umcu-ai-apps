@@ -6,7 +6,7 @@ a class with a ``complete`` method and select it in ``get_llm_client``.
 
 import logging
 
-from openai import AzureOpenAI
+from openai import AsyncAzureOpenAI
 from openai.types.chat import ChatCompletionMessageParam
 from pydantic import ValidationError
 
@@ -29,11 +29,11 @@ class AzureOpenAIClient:
 
     Parameters
     ----------
-    client : AzureOpenAI
-        Configured Azure OpenAI client.
+    client : AsyncAzureOpenAI
+        Configured async Azure OpenAI client.
     """
 
-    def __init__(self, client: AzureOpenAI) -> None:
+    def __init__(self, client: AsyncAzureOpenAI) -> None:
         self._client = client
 
     @classmethod
@@ -50,7 +50,7 @@ class AzureOpenAIClient:
         AzureOpenAIClient
             Client connected to the configured Azure OpenAI resource.
         """
-        client = AzureOpenAI(
+        client = AsyncAzureOpenAI(
             azure_endpoint=str(settings.endpoint),
             api_key=settings.api_key.get_secret_value(),
             api_version=settings.api_version,
@@ -59,7 +59,7 @@ class AzureOpenAIClient:
         )
         return cls(client)
 
-    def complete(self, prompt: str, settings: GenerationSettings) -> str:
+    async def complete(self, prompt: str, settings: GenerationSettings) -> str:
         """Send a prompt to the Azure deployment and return its answer.
 
         Parameters
@@ -81,7 +81,7 @@ class AzureOpenAIClient:
 
         # max_completion_tokens instead of max_tokens, because reasoning models
         # on Azure reject max_tokens.
-        response = self._client.chat.completions.create(
+        response = await self._client.chat.completions.create(
             model=settings.model,
             messages=messages,
             max_completion_tokens=settings.max_tokens,
