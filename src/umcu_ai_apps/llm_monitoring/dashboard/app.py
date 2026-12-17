@@ -3,11 +3,13 @@
 Run with ``uv run streamlit run src/umcu_ai_apps/llm_monitoring/dashboard/app.py``.
 """
 
+import logging
 from collections.abc import Callable
 
 import altair as alt
 import pandas as pd
 import streamlit as st
+from sqlalchemy.exc import SQLAlchemyError
 
 from umcu_ai_apps.llm_monitoring.dashboard.data import (
     ALL_DEPARTMENTS,
@@ -20,8 +22,12 @@ from umcu_ai_apps.llm_monitoring.dashboard.data import (
     load_results,
 )
 
+logger = logging.getLogger(__name__)
 
-@st.cache_data
+
+# The database gets new runs over time, so the cache expires instead of living for
+# the whole session.
+@st.cache_data(ttl="1h")
 def cached_results(environment: str) -> pd.DataFrame:
     """Load the results once per environment, see ``load_results``."""
     return load_results(environment)
@@ -44,6 +50,11 @@ def select_results(environment: str) -> pd.DataFrame | None:
         return cached_results(environment)
     except NotImplementedError as error:
         st.warning(str(error))
+        return None
+    except SQLAlchemyError as error:
+        # Only the log gets the details, because they can contain the host name.
+        logger.exception(error)
+        st.error(f"Kan de data van {environment} niet ophalen uit de database.")
         return None
 
 
@@ -96,7 +107,8 @@ def project_page(project: str) -> None:
         Project to show.
     """
     st.title(project.capitalize())
-    # The filters below also apply to the tiles (except for the date), so the tiles are filled afterwards.
+    # The filters below also apply to the tiles (except for the date), so the tiles
+    # are filled afterwards.
     st.divider()
     tiles = st.container()
     st.divider()

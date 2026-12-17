@@ -2,8 +2,16 @@
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 import pandas as pd
+from sqlalchemy import select
+
+from umcu_ai_apps.llm_monitoring.database.connection import get_session_factory
+from umcu_ai_apps.llm_monitoring.database.models import (
+    MetricResultRecord,
+    MonitoringRun,
+)
 
 MOCK_DIR = Path(__file__).parents[4] / "data" / "processed" / "mock_data"
 ENVIRONMENTS = ["MOCK", "ACC", "PROD"]
@@ -74,15 +82,61 @@ def load_results(environment: str) -> pd.DataFrame:
     Raises
     ------
     NotImplementedError
-        For the ACC and PROD environments, which are not connected yet.
+        For the PROD environment, which is not connected yet.
     """
-    if environment != "MOCK":
-        raise NotImplementedError(f"Omgeving {environment} is nog niet beschikbaar.")
+    if environment == "MOCK":
+        return load_mock_results()
+    if environment == "ACC":
+        return load_database_results("ACC")
+    raise NotImplementedError(f"Omgeving {environment} is nog niet beschikbaar.")
+
+
+def load_mock_results() -> pd.DataFrame:
+    """Load the mock results from the CSV files in ``MOCK_DIR``.
+
+    Returns
+    -------
+    pd.DataFrame
+        Same columns as ``load_results``.
+    """
     runs = pd.read_csv(MOCK_DIR / "monitoring_run.csv", parse_dates=["created_at"])
     results = pd.read_csv(MOCK_DIR / "metric_result.csv")
     return results.merge(
         runs, left_on="monitoring_run_id", right_on="id", suffixes=("", "_run")
     ).drop(columns="id_run")
+
+
+def load_database_results(db_env: Literal["PROD", "ACC", "DEBUG"]) -> pd.DataFrame:
+    """Load the results from the monitoring database.
+
+    Parameters
+    ----------
+    db_env : {"PROD", "ACC", "DEBUG"}
+        Database environment to read from.
+
+    Returns
+    -------
+    pd.DataFrame
+        Same columns as ``load_results``.
+    """
+    query = select(
+        MetricResultRecord.id,
+        MetricResultRecord.monitoring_run_id,
+        MetricResultRecord.metric_name,
+        MetricResultRecord.metric_type,
+        MetricResultRecord.value,
+        MetricResultRecord.department,
+        MonitoringRun.project,
+        MonitoringRun.model,
+        MonitoringRun.mlflow_run_id,
+        MonitoringRun.created_at,
+    ).join(MonitoringRun, MetricResultRecord.monitoring_run_id == MonitoringRun.id)
+    with get_session_factory(db_env)() as session:
+        results = pd.read_sql(query, session.connection())
+    # read_sql leaves the column as object dtype when the table is empty, which
+    # breaks the ``.dt`` accessor in the dashboard.
+    results["created_at"] = pd.to_datetime(results["created_at"])
+    return results
 
 
 def filter_results(
@@ -108,6 +162,9 @@ def filter_results(
     selected = results[(results["project"] == project)]
     if department != ALL_DEPARTMENTS:
         selected = selected[selected["department"] == department]
+    # mlflow_run_id is nullable in the database, and groupby drops NaN keys, which
+    # would hide runs without an MLflow run.
+    selected = selected.assign(mlflow_run_id=selected["mlflow_run_id"].fillna("-"))
     return selected.groupby(
         ["monitoring_run_id", "created_at", "model", "mlflow_run_id", "metric_name"],
         as_index=False,

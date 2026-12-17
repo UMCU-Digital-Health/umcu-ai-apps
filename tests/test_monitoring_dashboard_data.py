@@ -2,12 +2,21 @@
 
 import pandas as pd
 import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 
+from umcu_ai_apps.llm_monitoring.dashboard import data
 from umcu_ai_apps.llm_monitoring.dashboard.data import (
     compare_latest_run,
     filter_results,
     find_deviations,
     load_results,
+)
+from umcu_ai_apps.llm_monitoring.database.models import (
+    Base,
+    MetricResultRecord,
+    MonitoringRun,
 )
 
 
@@ -65,4 +74,64 @@ def test_filter_results_averages_departments_and_skips_other_models() -> None:
 def test_load_results_mock_and_unavailable_environment() -> None:
     assert not load_results("MOCK").empty
     with pytest.raises(NotImplementedError):
-        load_results("ACC")
+        load_results("PROD")
+
+
+@pytest.fixture
+def acc_database(
+    monkeypatch: pytest.MonkeyPatch,
+) -> tuple[sessionmaker, list[str]]:
+    """Replace the ACC database with an in-memory SQLite database.
+
+    Returns the session factory and the environments the dashboard asked for.
+    """
+    # SQLite has no schemas, so the llm_monitoring schema is mapped away.
+    engine = create_engine(
+        "sqlite://",
+        poolclass=StaticPool,
+        execution_options={"schema_translate_map": {"llm_monitoring": None}},
+    )
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine)
+    requested: list[str] = []
+
+    def fake_session_factory(db_env: str) -> sessionmaker:
+        requested.append(db_env)
+        return factory
+
+    monkeypatch.setattr(data, "get_session_factory", fake_session_factory)
+    return factory, requested
+
+
+def test_load_results_acc_matches_mock_columns(
+    acc_database: tuple[sessionmaker, list[str]],
+) -> None:
+    session_factory, requested = acc_database
+    with session_factory() as session:
+        run = MonitoringRun(project="ontslagbrieven", model="gpt-4o")
+        run.metric_results_relation.append(
+            MetricResultRecord(
+                metric_name="coverage",
+                metric_type="simple",
+                value=0.8,
+                department="ORT",
+            )
+        )
+        session.add(run)
+        session.commit()
+
+    results = load_results("ACC")
+
+    assert requested == ["ACC"]
+    assert list(results.columns) == list(load_results("MOCK").columns)
+    assert pd.api.types.is_datetime64_any_dtype(results["created_at"])
+    # The run has no MLflow id, which must not drop it from the dashboard.
+    assert filter_results(results, "ontslagbrieven")["value"].tolist() == [0.8]
+
+
+def test_load_results_acc_empty_database(
+    acc_database: tuple[sessionmaker, list[str]],
+) -> None:
+    results = load_results("ACC")
+    assert results.empty
+    assert pd.api.types.is_datetime64_any_dtype(results["created_at"])

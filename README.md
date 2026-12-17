@@ -74,8 +74,9 @@ uv run llm_eval_dash
 To start over with an empty local database, delete `sql_app.db`.
 
 Start the monitoring dashboard (Streamlit) on <http://localhost:8501>. It reads the
-mock data in `data/processed/mock_data/` (environment `MOCK`); ACC and PROD are not
-connected yet.
+mock data in `data/processed/mock_data/` (environment `MOCK`) or the
+`llm_monitoring` tables in the ACC database (environment `ACC`, using the `DB_*`
+variables from `.env`); PROD is not connected yet.
 
 ```bash
 uv run streamlit run src/umcu_ai_apps/llm_monitoring/dashboard/app.py

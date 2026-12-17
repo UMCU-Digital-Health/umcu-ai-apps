@@ -1,8 +1,8 @@
 # LLM Monitoring Dashboard
 
 Het monitoringsdashboard laat zien hoe de metrics van de LLM-projecten zich over de tijd
-ontwikkelen. Het dashboard is nog in ontwikkeling: op dit moment toont het alleen
-mock data, en alleen voor het model `gpt-4o`.
+ontwikkelen. Het dashboard is nog in ontwikkeling: op dit moment toont het mock data
+en de data uit de ACC-database.
 
 Lokaal starten:
 
@@ -15,7 +15,11 @@ uv run streamlit run src/umcu_ai_apps/llm_monitoring/dashboard/app.py
 Met de keuze **Omgeving** kies je waar de data vandaan komt:
 
 - `MOCK`: de testdata in `data/processed/mock_data/`.
-- `ACC` en `PROD`: nog niet beschikbaar.
+- `ACC`: de echte resultaten uit de ACC-database (schema `llm_monitoring`, tabellen
+  `monitoring_run` en `metric_result`). Hiervoor zijn de `DB_*`-variabelen in `.env`
+  nodig. Het dashboard haalt de data hooguit eens per uur opnieuw op. Lukt de
+  verbinding niet, dan toont het dashboard een foutmelding.
+- `PROD`: nog niet beschikbaar.
 
 ## Overzicht
 
