@@ -1,11 +1,12 @@
 """Metrics that compare the generated document to the patient file it summarises."""
 
 import math
+import re
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from rake_nltk import Rake
+from spacy.lang.nl.stop_words import STOP_WORDS
 
 from umcu_ai_apps.llm_monitoring.pipeline.data import (
     CONTEXT_COLUMN,
@@ -13,11 +14,47 @@ from umcu_ai_apps.llm_monitoring.pipeline.data import (
 )
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import MetricResult, Row
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.text import (
-    ensure_nltk_data,
+    PLACEHOLDER_PATTERN,
     get_nlp,
     ngrams,
     split_words,
 )
+
+_DAY_FIRST_DATE = re.compile(r"\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})\b")
+_YEAR_FIRST_DATE = re.compile(r"\b(\d{4})-(\d{1,2})-(\d{1,2})\b")
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+
+
+def extract_numbers(text: str) -> set[str]:
+    """Extract the dates and numbers of a text in a normalised form.
+
+    Dates in day-month-year and year-month-day order become ``yyyy-mm-dd``, so
+    "07-05-2025" in a letter matches the note date "2025-05-07" in the record.
+    Other numbers are compared by value, so "2,5" matches "2.5" and "05" matches
+    "5"; a range such as "0-60" gives the numbers 0 and 60. The digits of
+    anonymisation placeholders are ignored.
+
+    Parameters
+    ----------
+    text : str
+        The text to extract numbers from.
+
+    Returns
+    -------
+    set[str]
+        The distinct normalised dates and numbers.
+    """
+    text = PLACEHOLDER_PATTERN.sub(" ", text)
+    found: set[str] = set()
+
+    def keep_date(year: str, month: str, day: str) -> str:
+        found.add(f"{int(year):04d}-{int(month):02d}-{int(day):02d}")
+        return " "
+
+    text = _DAY_FIRST_DATE.sub(lambda m: keep_date(m[3], m[2], m[1]), text)
+    text = _YEAR_FIRST_DATE.sub(lambda m: keep_date(m[1], m[2], m[3]), text)
+    found.update(f"{float(n.replace(',', '.')):g}" for n in _NUMBER.findall(text))
+    return found
 
 
 def extractive_fragments(summary: Sequence[str], text: Sequence[str]) -> list[int]:
@@ -127,6 +164,32 @@ class NovelNgrams:
 
 
 @dataclass(frozen=True)
+class NovelNumbers:
+    """Percentage of distinct numbers in the generated document not in the source.
+
+    A rough check for invented doses, dates and measurements; see
+    ``extract_numbers`` for how numbers are matched. Documents without numbers
+    are skipped.
+
+    Attributes
+    ----------
+    name : str
+        Name of the metric.
+    """
+
+    name: str = "novel_numbers"
+
+    def compute(self, row: Row) -> list[MetricResult]:
+        """Compute the metric for one generation, see ``SimpleMetric.compute``."""
+        summary = extract_numbers(row[RESPONSE_COLUMN])
+        if not summary:
+            return []
+        novel = summary - extract_numbers(row[CONTEXT_COLUMN])
+        score = len(novel) / len(summary) * 100
+        return [MetricResult("novel_numbers", "simple", score)]
+
+
+@dataclass(frozen=True)
 class Uniformity:
     """How evenly the keywords of the generated document spread over the source.
 
@@ -147,7 +210,11 @@ class Uniformity:
     top_n: int = 20
 
     def keywords(self, text: str) -> set[str]:
-        """Extract the most frequent words of the RAKE key phrases of a text.
+        """Find the most frequent words of a text that are not stopwords.
+
+        The notebook used RAKE for this, but counted the words of all RAKE
+        phrases, which are exactly the words that are not stopwords or
+        punctuation; the RAKE ranking had no effect.
 
         Parameters
         ----------
@@ -159,11 +226,10 @@ class Uniformity:
         set[str]
             The ``top_n`` keywords, lowercased.
         """
-        ensure_nltk_data()
-        rake = Rake(language="dutch")
-        rake.extract_keywords_from_text(text)
         words = Counter(
-            word for phrase in rake.get_ranked_phrases() for word in phrase.split()
+            word
+            for word in split_words(text.lower(), keep_punctuation=False)
+            if word not in STOP_WORDS
         )
         return {word for word, _ in words.most_common(self.top_n)}
 

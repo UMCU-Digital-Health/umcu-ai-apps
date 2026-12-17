@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-pytest.importorskip("nl_core_news_lg")
+pytest.importorskip("nl_core_news_sm")
 
 from umcu_ai_apps.llm_monitoring.pipeline.metrics import (  # noqa: E402
     SIMPLE_METRICS,
@@ -14,11 +14,17 @@ from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.bleu import (  # noqa: 
     Bleu,
     SelfBleu,
 )
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.document import (  # noqa: E402
+    Placeholders,
+    ResponseLength,
+)
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.sari import (  # noqa: E402
     Sari,
 )
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.source import (  # noqa: E402
     NovelNgrams,
+    NovelNumbers,
+    extract_numbers,
     extractive_fragments,
 )
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.translation import (  # noqa: E402
@@ -35,8 +41,8 @@ REFERENCE = (
     "een hemiartroplastiek verricht. Het beloop was ongecompliceerd."
 )
 RESPONSE = (
-    "Patiënte werd opgenomen met een mediale collumfractuur links. Er werd een "
-    "gecementeerde hemiartroplastiek verricht. Zij werd ontslagen naar huis."
+    "Patiënte werd opgenomen met een mediale collumfractuur links. Op 05-03-2025 "
+    "werd een gecementeerde hemiartroplastiek verricht. Zij werd ontslagen naar huis."
 )
 
 
@@ -104,3 +110,33 @@ def test_novel_ngrams_ignore_punctuation_and_case():
         "novel_1gram": 0,
         "novel_2gram": 0,
     }
+
+
+def test_response_length_counts_words_without_punctuation():
+    row = make_row(response="Patiënte werd ontslagen, naar huis.")
+
+    assert values(ResponseLength().compute(row)) == {"response_length": 5}
+
+
+def test_placeholders_are_counted():
+    row = make_row(response="Geachte [PERSOON-1], uw patiënt ([leeftijd-2]) en [ORT].")
+
+    assert values(Placeholders().compute(row)) == {"placeholders": 2}
+
+
+def test_extract_numbers_normalises_dates_and_values():
+    letter = "Op 7-5-2025 werd 2,5 mg gegeven aan [PERSOON-1]; flexie 0-60."
+    record = "2025-05-07 - Beloop: 2.5 mg gegeven. ROM 0-60."
+
+    assert extract_numbers(letter) == {"2025-05-07", "2.5", "0", "60"}
+    assert extract_numbers(letter) == extract_numbers(record)
+
+
+def test_novel_numbers_flags_invented_date():
+    row = make_row(context="2025-05-07 - Beloop: ORIF.", response="ORIF op 08-05-2025.")
+
+    assert values(NovelNumbers().compute(row)) == {"novel_numbers": 100}
+
+
+def test_novel_numbers_skips_document_without_numbers():
+    assert NovelNumbers().compute(make_row(response="Geen getallen hier.")) == []

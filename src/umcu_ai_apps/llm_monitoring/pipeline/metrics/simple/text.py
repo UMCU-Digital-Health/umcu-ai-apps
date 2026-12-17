@@ -4,10 +4,10 @@ The processing follows the notebook the metrics were ported from:
 https://github.com/yuwenchen31/automatic_evaluation_clinical_summary/blob/master/dutch_summary/metric_calculation.ipynb
 """
 
+import re
 import string
 from functools import cache, lru_cache
 
-import nltk
 import spacy
 
 # Importing registers the "syllables" pipeline component with spaCy.
@@ -15,23 +15,12 @@ import spacy_syllables  # noqa: F401
 from spacy.language import Language
 from spacy.tokens import Doc
 
-SPACY_MODEL = "nl_core_news_lg"
-NLTK_PACKAGES = {
-    "punkt_tab": "tokenizers/punkt_tab",
-    "stopwords": "corpora/stopwords",
-}
+SPACY_MODEL = "nl_core_news_sm"
 # Anonymisation placeholders such as [PERSOON-1] say nothing about content quality.
 PLACEHOLDER_PARTS = ("leeftijd", "persoon", "ziekenhuis")
-
-
-@cache
-def ensure_nltk_data() -> None:
-    """Download the NLTK data the metrics need, if it is not present yet."""
-    for package, resource in NLTK_PACKAGES.items():
-        try:
-            nltk.data.find(resource)
-        except LookupError:
-            nltk.download(package, quiet=True)
+PLACEHOLDER_PATTERN = re.compile(
+    r"\[(?:" + "|".join(PLACEHOLDER_PARTS) + r")(?:-\d+)?\]", re.IGNORECASE
+)
 
 
 @cache
@@ -67,7 +56,7 @@ def parse(text: str) -> Doc:
 
 
 def split_sentences(text: str) -> list[str]:
-    """Split a Dutch text into sentences with NLTK.
+    """Split a Dutch text into sentences with the spaCy pipeline.
 
     Parameters
     ----------
@@ -77,14 +66,17 @@ def split_sentences(text: str) -> list[str]:
     Returns
     -------
     list[str]
-        The sentences.
+        The sentences, without surrounding whitespace.
     """
-    ensure_nltk_data()
-    return nltk.sent_tokenize(text, language="dutch")
+    sentences = (sentence.text.strip() for sentence in parse(text).sents)
+    return [sentence for sentence in sentences if sentence]
 
 
 def split_words(text: str, keep_punctuation: bool = True) -> list[str]:
-    """Split a Dutch text into word and punctuation tokens with NLTK.
+    """Split a Dutch text into word and punctuation tokens with the spaCy tokenizer.
+
+    Only the tokenizer runs, not the whole pipeline, because this is also used on
+    long patient records. Whitespace tokens are left out.
 
     Parameters
     ----------
@@ -99,8 +91,7 @@ def split_words(text: str, keep_punctuation: bool = True) -> list[str]:
     list[str]
         The tokens.
     """
-    ensure_nltk_data()
-    tokens = nltk.word_tokenize(text, language="dutch")
+    tokens = [token.text for token in get_nlp().tokenizer(text) if not token.is_space]
     if keep_punctuation:
         return tokens
     return [t for t in tokens if not all(c in string.punctuation for c in t)]

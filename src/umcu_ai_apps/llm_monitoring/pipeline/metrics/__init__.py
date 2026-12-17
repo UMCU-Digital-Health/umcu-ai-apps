@@ -19,6 +19,10 @@ from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import (
     SimpleMetric,
 )
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.bleu import Bleu, SelfBleu
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.document import (
+    Placeholders,
+    ResponseLength,
+)
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.readability import (
     Readability,
 )
@@ -27,6 +31,7 @@ from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.sari import Sari
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.source import (
     Fragments,
     NovelNgrams,
+    NovelNumbers,
     Uniformity,
 )
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.translation import Chrf
@@ -39,8 +44,11 @@ SIMPLE_METRICS: list[SimpleMetric] = [
     Sari(),
     Fragments(),
     NovelNgrams(),
+    NovelNumbers(),
     Uniformity(),
     Readability(),
+    ResponseLength(),
+    Placeholders(),
 ]
 JUDGE_METRICS: list[JudgeMetric] = [
     Completeness(),

@@ -11,14 +11,15 @@ metrics bewust zijn weggelaten, staat onder [Weggelaten metrics](#weggelaten-met
 ## Installatie
 
 De metrics hebben de optionele extra `llm-monitoring` nodig. Die installeert onder andere
-sacreBLEU, NLTK, spaCy en het Nederlandse spaCy-model `nl_core_news_lg` (~550 MB):
+sacreBLEU, spaCy en het kleine Nederlandse spaCy-model `nl_core_news_sm` (~13 MB):
 
 ```bash
 uv sync --extra llm-monitoring
 ```
 
-Bij het eerste gebruik downloadt NLTK de benodigde data (`punkt_tab` en `stopwords`) naar
-`~/nltk_data`.
+Alle tekstverwerking (zinnen, woorden, lemma's, stopwoorden en lettergrepen) loopt via spaCy.
+Het kleine model is genoeg, omdat geen enkele metric woordvectoren gebruikt. Er wordt
+tijdens het draaien niets gedownload.
 
 ## Invoer
 
@@ -58,6 +59,7 @@ geen score.
 | `density` | Gemiddelde lengte van de letterlijk overgenomen stukken; hoger is extractiever. |
 | `compression` | Lengte van het dossier gedeeld door de lengte van het document. |
 | `novel_1gram`, `novel_2gram` | Percentage unieke woorden of woordparen dat niet in het dossier staat, zonder hoofdletters en leestekens. Een stijging kan wijzen op verzonnen inhoud. |
+| `novel_numbers` | Percentage unieke getallen en datums in het document dat niet in het dossier staat. Datums worden in dezelfde vorm gezet (`07-05-2025` = `2025-05-07`), getallen op waarde (`2,5` = `2.5`). Documenten zonder getallen krijgen geen score. Een datum die alleen in woorden of zonder jaartal in het dossier staat, telt als nieuw. Een datum die wel in het dossier staat maar bij een andere gebeurtenis hoort, wordt niet opgemerkt. Romeinse cijfers (zoals Schatzker IV) worden niet herkend. |
 | `uniformity` | Hoe gelijkmatig de kernwoorden van het document over het dossier verspreid zijn (0-1). |
 | `sari` | Hoe goed het document woorden uit het dossier behoudt, weglaat en toevoegt, vergeleken met de referentie (0-100). |
 
@@ -67,6 +69,8 @@ geen score.
 |---|---|
 | `self_bleu` | Gemiddelde BLEU van elke zin tegen de andere zinnen; hoger is meer herhaling. |
 | `readability` | Flesch-Douma, de Nederlandse variant van Flesch Reading Ease; hoger is makkelijker leesbaar. |
+| `response_length` | Aantal woorden in het document, zonder leestekens. |
+| `placeholders` | Aantal anonimiseringsplaceholders, zoals `[PERSOON-1]`, in het document. |
 
 ## Verschillen met de notebook
 
@@ -78,12 +82,19 @@ beschrijving:
 
 Daarnaast wijkt de pipeline bewust af van de notebook:
 
-- **Novel n-grams** splitst de teksten met de NLTK-tokenizer en negeert leestekens. De
+- **Novel n-grams** splitst de teksten met de spaCy-tokenizer en negeert leestekens. De
   notebook splitste op spaties, waardoor "opname," als nieuw woord telde als het dossier
   "opname" bevatte.
 - **Readability** gebruikt de constanten van Flesch-Douma
   (`206,835 - 0,93 × woorden per zin - 77 × lettergrepen per woord`). De notebook gebruikte
   de Engelse constanten, die Nederlandse teksten te laag scoren.
+- **Zinnen en woorden** worden met spaCy gesplitst in plaats van met NLTK. spaCy ziet een
+  rubriekkop ("Reden van opname:") als aparte zin; NLTK plakte die aan de eerste zin vast.
+  Dat beïnvloedt Self-BLEU en readability.
+- **Uniformity** neemt als kernwoorden de 20 vaakst voorkomende woorden van het document
+  die geen stopwoord (spaCy-lijst) of leesteken zijn. De notebook gebruikte RAKE, maar telde
+  de woorden van alle RAKE-frasen; dat zijn precies dezelfde woorden, dus de RAKE-ranking
+  had geen effect.
 
 De notebook rekende met voorbewerkte teksten (`gpt_preprocessed`, `org_preprocessed`).
 
