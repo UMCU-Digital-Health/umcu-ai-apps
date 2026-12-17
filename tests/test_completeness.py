@@ -1,5 +1,6 @@
 import json
 
+import pandas as pd
 import pytest
 
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.completeness import (
@@ -48,12 +49,16 @@ def test_parse_judge_answer_invalid(answer: str) -> None:
     assert parse_judge_answer(answer) is None
 
 
-def row(generation_id: str) -> dict[str, str]:
-    return {
-        "generation_id": generation_id,
-        "context": f"context {generation_id}",
-        "response": f"response {generation_id}",
-    }
+def export_data(*generation_ids: int) -> pd.DataFrame:
+    # Integer ids and a reference column, like the output of load_export.
+    return pd.DataFrame(
+        {
+            "generation_id": list(generation_ids),
+            "context": [f"context {i}" for i in generation_ids],
+            "response": [f"response {i}" for i in generation_ids],
+            "reference": [None] * len(generation_ids),
+        }
+    )
 
 
 def test_compute_score_per_row() -> None:
@@ -65,7 +70,7 @@ def test_compute_score_per_row() -> None:
         }
     )
 
-    results = Completeness().compute([row("1"), row("2"), row("3")], llm)
+    results = Completeness().compute(export_data(1, 2, 3), llm)
 
     assert [(r.generation_id, r.value) for r in results] == [
         ("1", 1.0),
@@ -81,7 +86,7 @@ def test_compute_score_per_row() -> None:
 def test_compute_skips_unparseable_answer() -> None:
     llm = FakeLLM({"response 1": judge_answer(True), "response 2": "garbage"})
 
-    results = Completeness().compute([row("1"), row("2")], llm)
+    results = Completeness().compute(export_data(1, 2), llm)
 
     assert [(r.generation_id, r.value) for r in results] == [("1", 1.0)]
 
@@ -89,11 +94,4 @@ def test_compute_skips_unparseable_answer() -> None:
 def test_compute_without_valid_answers_returns_nothing() -> None:
     llm = FakeLLM({"response 1": "garbage"})
 
-    assert Completeness().compute([row("1")], llm) == []
-
-
-def test_compute_missing_column_raises() -> None:
-    incomplete = {"context": "c", "response": "r"}
-
-    with pytest.raises(ValueError, match="generation_id"):
-        Completeness().compute([incomplete], FakeLLM({}))
+    assert Completeness().compute(export_data(1), llm) == []

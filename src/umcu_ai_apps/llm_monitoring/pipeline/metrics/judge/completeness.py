@@ -13,8 +13,6 @@ from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import (
 
 logger = logging.getLogger(__name__)
 
-REQUIRED_COLUMNS = ["context", "response", "generation_id"]
-
 SYSTEM_PROMPT = (
     "You are a meticulous reviewer who evaluates summaries against the source text "
     "they were generated from. You answer only with valid JSON."
@@ -87,8 +85,8 @@ class Completeness:
     of them the summary (``response``) conveys. Each row gets its own result: the
     fraction of key points present in its summary.
 
-    Each row of the export data must contain the ``REQUIRED_COLUMNS``: ``context``
-    (the source text), ``response`` (the generated summary) and ``generation_id``.
+    Uses only the required columns of ``ExportData``, which ``load_export`` has
+    already validated, so no checks are repeated here.
 
     Attributes
     ----------
@@ -103,33 +101,23 @@ class Completeness:
     name: str = "completeness"
     prompt_template: str = PROMPT_TEMPLATE
     settings: GenerationSettings = GenerationSettings(
-        model="TODO", system_prompt=SYSTEM_PROMPT
+        model="gpt-5-mini-hackathon", system_prompt=SYSTEM_PROMPT
     )
 
     def compute(self, data: ExportData, llm: LLMClient) -> list[MetricResult]:
-        """Compute completeness, see ``JudgeMetric.compute``.
-
-        Raises
-        ------
-        ValueError
-            If a row misses one of the ``REQUIRED_COLUMNS``.
-        """
-        for row in data:
-            missing = [column for column in REQUIRED_COLUMNS if column not in row]
-            if missing:
-                raise ValueError(f"Export row is missing required columns: {missing}")
-
+        """Compute completeness, see ``JudgeMetric.compute``."""
+        rows = data[["generation_id", "context", "response"]].itertuples(
+            index=False, name=None
+        )
         results: list[MetricResult] = []
-        for row in data:
-            prompt = self.prompt_template.format(
-                context=row["context"], response=row["response"]
-            )
+        for generation_id, context, response in rows:
+            prompt = self.prompt_template.format(context=context, response=response)
             score = parse_judge_answer(llm.complete(prompt, self.settings))
             # Skip only this response, so one bad judge answer does not lose the run.
             if score is None:
                 logger.warning(
                     f"Could not parse completeness judgement for generation "
-                    f"{row['generation_id']}, skipping it."
+                    f"{generation_id}, skipping it."
                 )
                 continue
             results.append(
@@ -137,7 +125,8 @@ class Completeness:
                     metric_name=self.name,
                     metric_type="llm_judge",
                     value=score,
-                    generation_id=row["generation_id"],
+                    # The loader yields integer encounter ids; results store text.
+                    generation_id=str(generation_id),
                 )
             )
         return results

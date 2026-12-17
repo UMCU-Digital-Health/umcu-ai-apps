@@ -56,5 +56,4 @@ def main() -> None:
         project=args.project,
         model=args.model,
     )
-    # No LLM client exists yet, so judge metrics are skipped until one is added.
     run_pipeline(export, get_session_factory(), llm=get_llm_client())
