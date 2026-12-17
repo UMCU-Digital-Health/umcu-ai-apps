@@ -1,0 +1,4 @@
+[theme.sidebar]
+# UMCU dark blue; white text keeps the navigation readable on it
+backgroundColor = "#004285"
+textColor = "#ffffff"
