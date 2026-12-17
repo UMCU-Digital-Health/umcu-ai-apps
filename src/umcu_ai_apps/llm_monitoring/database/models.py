@@ -69,8 +69,12 @@ class MetricResultRecord(Base):
         Kind of metric: "simple" or "llm_judge".
     value : float
         The computed value.
-    department : str
-        Department the value applies to.
+    department : str | None
+        Department the value applies to, or None if it applies to the whole export.
+    reference_id : str | None
+        Case (one generated document, for now the encounter id) the value applies
+        to, or None if it is not computed per case. Filled from the
+        ``generation_id`` of the export.
     """
 
     __tablename__ = "metric_result"
@@ -83,7 +87,12 @@ class MetricResultRecord(Base):
     metric_name: Mapped[str] = mapped_column(String(100), index=True)
     metric_type: Mapped[str] = mapped_column(String(20))
     value: Mapped[float] = mapped_column(Float)
-    department: Mapped[str] = mapped_column(String(50), index=True)
+    department: Mapped[str | None] = mapped_column(
+        String(50), index=True, nullable=True, default=None
+    )
+    reference_id: Mapped[str | None] = mapped_column(
+        String(50), index=True, nullable=True, default=None
+    )
 
     # Relationships
     monitoring_run_relation: Mapped["MonitoringRun"] = relationship(

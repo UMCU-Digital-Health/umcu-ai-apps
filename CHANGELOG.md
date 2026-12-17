@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added scaffold for the llm_monitoring app: metric protocols, metric registry and pipeline (implementation follows during the hackathon)
 - Added MLflow setup for the llm_monitoring pipeline with OpenAI autologging of traces, as optional `llm-monitoring` extra
 - Added loading of the llm_monitoring export (patient records and generated letters from the eval pipeline) into one row per generation, with required columns `generation_id`, `context` and `response` and optional column `reference`; pandas added to the `llm-monitoring` extra. An export can come from files (batch) or from a DataFrame in memory (e.g. a single generation), and is checked for missing or empty required values and duplicate `generation_id`s
+- Added the simple (lexical) metrics of the automatic_evaluation_clinical_summary notebook to the llm_monitoring pipeline: BLEU, Self-BLEU, chrF, ROUGE, METEOR, NIST, JS divergence, SARI, coverage/density/compression/abstractivity, novel n-grams, uniformity, redundancy, MTLD, distinct-n and readability, computed per generation without aggregation
+- `department` of a llm_monitoring metric result is now optional, and a result can be linked to a single generation via `generation_id`, stored as `reference_id` in the `metric_result` table
+- The llm_monitoring export keeps `department` as optional column, so simple metric results are stored with the department of their generation
+- Added sacrebleu, nltk, rouge-metric, rake-nltk, spacy, spacy-syllables and the `nl_core_news_lg` model to the `llm-monitoring` extra
+- Implemented `write_to_database` for the llm_monitoring pipeline: a monitoring run and its metric results are stored in one transaction; the MLflow run id is optional
 
 ## [1.1.6] - 2026-10-29
 

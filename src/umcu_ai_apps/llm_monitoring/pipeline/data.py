@@ -22,10 +22,11 @@ Optional columns, which may be absent or contain missing values
 (``OPTIONAL_COLUMNS``), so metrics that use them must check for them:
 
 - ``reference``: a reference text written by a human to compare the response to.
+- ``department``: department the generation belongs to.
 """
 
 REQUIRED_COLUMNS = ["generation_id", "context", "response"]
-OPTIONAL_COLUMNS = ["reference"]
+OPTIONAL_COLUMNS = ["reference", "department"]
 
 REFERENCE_DESCRIPTION = "Ontslagbrief"
 

@@ -32,8 +32,15 @@ llm_monitoring_pipeline = "umcu_ai_apps.llm_monitoring.pipeline.cli:main"
 [project.optional-dependencies]
 llm-monitoring = [
     "mlflow>=3.18.0",
+    "nl-core-news-lg",
+    "nltk>=3.10.4",
     "openai>=3.62.2",
     "pandas[parquet]>=3.1.2",
+    "rake-nltk>=1.0.6",
+    "rouge-metric>=1.0.1",
+    "sacrebleu>=2.6.0",
+    "spacy>=3.8.21",
+    "spacy-syllables>=3.0.2",
 ]
 
 [dependency-groups]
@@ -48,6 +55,9 @@ docs = ["mkdocs<2.0", "mkdocs-material>=9.7.7"]
 
 [tool.uv]
 default-groups = ["dev", "lint", "docs"]
+
+[tool.uv.sources]
+nl-core-news-lg = { url = "https://github.com/explosion/spacy-models/releases/download/nl_core_news_lg-3.8.0/nl_core_news_lg-3.8.0-py3-none-any.whl" }
 
 [tool.ruff]
 src = ["src"]

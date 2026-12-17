@@ -28,3 +28,4 @@ nav:
       - LLM Evaluatie Applicatie: user-guide/llm-evaluation.md
   - Developers:
       - CLI-tools: developer-guide/cli.md
+      - LLM Monitoring metrics: developer-guide/llm-monitoring-metrics.md

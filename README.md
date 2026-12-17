@@ -43,7 +43,8 @@ Set `DB_ENVIRONMENT` in `.env`:
 - `DEBUG`: local SQLite database (`./sql_app.db`), no further configuration needed
 - `ACC` / `PROD`: MS SQL Server, fill in the `DB_*` variables for that environment
 
-The LLM monitoring app needs the optional `llm-monitoring` extra (MLflow, OpenAI and pandas).
+The LLM monitoring app needs the optional `llm-monitoring` extra (MLflow, OpenAI, pandas
+and the libraries and Dutch spaCy model used by the simple metrics).
 A plain `uv sync` removes it again, so sync with the extra:
 
 ```bash
@@ -56,6 +57,10 @@ data in a SQLite file, e.g. `sqlite:////abs/path/mlflow.db`. View the results wi
 ```bash
 uv run mlflow ui --backend-store-uri sqlite:////abs/path/mlflow.db
 ```
+
+The simple metrics download the NLTK data they need (`punkt_tab`, `stopwords`,
+`wordnet`) on first use. See `docs/developer-guide/llm-monitoring-metrics.md` for the
+list of metrics.
 
 ## Quick start (local)
 

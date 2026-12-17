@@ -23,14 +23,18 @@ class MetricResult:
         Kind of metric, used to report both kinds separately.
     value : float
         The computed value.
-    department : str
-        Department the value applies to.
+    department : str | None
+        Department the value applies to, or None if it applies to the whole export.
+    generation_id : str | None
+        Generation (row of the export) the value applies to, or None if it is not
+        computed per generation.
     """
 
     metric_name: str
     metric_type: Literal["simple", "llm_judge"]
     value: float
-    department: str
+    department: str | None = None
+    generation_id: str | None = None
 
 
 @dataclass(frozen=True)
