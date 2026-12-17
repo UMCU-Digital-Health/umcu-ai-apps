@@ -52,7 +52,12 @@ uv sync --extra llm-monitoring
 ```
 
 and set `MLFLOW_TRACKING_URI` and `MLFLOW_EXPERIMENT_NAME` in `.env`. MLflow stores its
-data in a SQLite file, e.g. `sqlite:////abs/path/mlflow.db`. View the results with:
+data in a SQLite file, e.g. `sqlite:////abs/path/mlflow.db`, and its artifacts and traces
+in the folder `mlruns` next to that file. Keep the database outside the repository and
+outside OneDrive: the traces contain patient data, and OneDrive makes SQLite read-only
+while it syncs. An experiment keeps the artifact folder it was created with, so the
+pipeline stops if the experiment exists with another folder; then choose a new
+`MLFLOW_EXPERIMENT_NAME`. View the results with:
 
 ```bash
 uv run mlflow ui --backend-store-uri sqlite:////abs/path/mlflow.db
@@ -63,7 +68,8 @@ on first use. See `docs/developer-guide/llm-monitoring-metrics.md` for the
 list of metrics.
 
 The LLM-as-a-judge metrics (`completeness`, `faithfulness` and `relevance`, each a
-score from 0 to 1) call Azure OpenAI: set `AZURE_OPENAI_ENDPOINT`,
+score from 0 to 1, and `medical_device_check`, the number of statements in which the
+generated text gives clinical decision support) call Azure OpenAI: set `AZURE_OPENAI_ENDPOINT`,
 `AZURE_OPENAI_API_KEY` and `OPENAI_API_VERSION` in `.env`. Without these the judge
 metrics are skipped. Each judge metric sets its Azure deployment name in its
 `GenerationSettings`. The judge calls run concurrently, at most

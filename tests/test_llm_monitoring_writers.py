@@ -82,6 +82,8 @@ def test_write_to_database_keeps_runs_apart(session_factory, export):
 
 
 def test_write_to_mlflow_logs_metrics_table_and_judges(tmp_path, monkeypatch):
+    # MLflow puts the artifacts in ./mlruns, so keep them out of the repository.
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("MLFLOW_TRACKING_URI", f"sqlite:///{tmp_path / 'mlflow.db'}")
     mlflow.set_experiment("test")
     results = [

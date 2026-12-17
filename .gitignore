@@ -157,3 +157,5 @@ cython_debug/
 
 # MLflow traces contain the prompts sent to the judge, including patient data
 traces.json
+# MLflow's default artifact folder, in case MLFLOW_ARTIFACT_LOCATION is bypassed
+mlruns/

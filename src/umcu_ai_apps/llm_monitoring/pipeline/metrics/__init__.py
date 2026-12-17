@@ -10,6 +10,9 @@ from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.completeness import (
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.faithfulness import (
     Faithfulness,
 )
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.medical_device import (
+    MedicalDeviceCheck,
+)
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.relevance import Relevance
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import (
     JudgeMetric,
@@ -39,4 +42,9 @@ SIMPLE_METRICS: list[SimpleMetric] = [
     Uniformity(),
     Readability(),
 ]
-JUDGE_METRICS: list[JudgeMetric] = [Completeness(), Faithfulness(), Relevance()]
+JUDGE_METRICS: list[JudgeMetric] = [
+    Completeness(),
+    Faithfulness(),
+    Relevance(),
+    MedicalDeviceCheck(),
+]
