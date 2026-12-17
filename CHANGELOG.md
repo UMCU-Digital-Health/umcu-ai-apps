@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added Azure OpenAI client for the llm_monitoring judge metrics, configured via `AZURE_OPENAI_*` variables in `.env`
 - Added pydantic-settings for the llm_monitoring configuration (Azure OpenAI and MLflow), so missing or invalid variables are reported at startup
 - Added loading of the llm_monitoring export (patient records and generated letters from the eval pipeline) into one row per generation, with required columns `generation_id`, `context` and `response` and optional column `reference`; pandas added to the `llm-monitoring` extra. An export can come from files (batch) or from a DataFrame in memory (e.g. a single generation), and is checked for missing or empty required values and duplicate `generation_id`s
+- Added the completeness judge metric for llm_monitoring: the judge lists the key points of a source text and scores which fraction a generated summary conveys, one score per generation
 
 ## [1.1.6] - 2026-10-29
 
