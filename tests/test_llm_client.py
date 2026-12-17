@@ -1,9 +1,10 @@
+import asyncio
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
-from openai import AzureOpenAI
+from openai import AsyncAzureOpenAI
 from pydantic import ValidationError
 
 from umcu_ai_apps.llm_monitoring.pipeline.llm_client import (
@@ -18,7 +19,7 @@ class FakeCompletions:
         self.content = content
         self.kwargs: dict[str, Any] = {}
 
-    def create(self, **kwargs: Any) -> SimpleNamespace:
+    async def create(self, **kwargs: Any) -> SimpleNamespace:
         self.kwargs = kwargs
         message = SimpleNamespace(content=self.content)
         return SimpleNamespace(choices=[SimpleNamespace(message=message)])
@@ -27,7 +28,7 @@ class FakeCompletions:
 def make_client(content: str | None = "answer") -> tuple[AzureOpenAIClient, Any]:
     completions = FakeCompletions(content)
     fake = SimpleNamespace(chat=SimpleNamespace(completions=completions))
-    return AzureOpenAIClient(cast(AzureOpenAI, fake)), completions
+    return AzureOpenAIClient(cast(AsyncAzureOpenAI, fake)), completions
 
 
 AZURE_ENV_VARS = ("AZURE_OPENAI_ENDPOINT", "AZURE_OPENAI_API_KEY", "OPENAI_API_VERSION")
@@ -52,7 +53,7 @@ def test_complete_sends_settings() -> None:
     client, completions = make_client()
     settings = GenerationSettings(model="gpt-judge", max_tokens=50)
 
-    assert client.complete("prompt", settings) == "answer"
+    assert asyncio.run(client.complete("prompt", settings)) == "answer"
     assert completions.kwargs == {
         "model": "gpt-judge",
         "messages": [{"role": "user", "content": "prompt"}],
@@ -64,7 +65,7 @@ def test_complete_adds_system_prompt() -> None:
     client, completions = make_client()
     settings = GenerationSettings(model="gpt-judge", system_prompt="Be strict.")
 
-    client.complete("prompt", settings)
+    asyncio.run(client.complete("prompt", settings))
 
     assert completions.kwargs["messages"] == [
         {"role": "system", "content": "Be strict."},
@@ -75,7 +76,9 @@ def test_complete_adds_system_prompt() -> None:
 def test_complete_returns_empty_string_without_content() -> None:
     client, _ = make_client(content=None)
 
-    assert client.complete("prompt", GenerationSettings(model="gpt-judge")) == ""
+    settings = GenerationSettings(model="gpt-judge")
+
+    assert asyncio.run(client.complete("prompt", settings)) == ""
 
 
 def test_get_llm_client_without_config_returns_none(no_azure_env: None) -> None:

@@ -1,9 +1,8 @@
 """LLM-as-a-judge metric for the completeness of a summary."""
 
-import json
 from dataclasses import dataclass
 
-from umcu_ai_apps.llm_monitoring.pipeline.data import CONTEXT_COLUMN, RESPONSE_COLUMN
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.scoring import judge
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import (
     GenerationSettings,
     LLMClient,
@@ -11,77 +10,67 @@ from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import (
     Row,
 )
 
-SYSTEM_PROMPT = (
-    "You are a meticulous reviewer who evaluates summaries against the source text "
-    "they were generated from. You answer only with valid JSON."
-)
-
 # Double braces are literal braces for str.format.
 PROMPT_TEMPLATE = """\
-Below are a source text (the source of truth) and a summary that was generated from \
-it. The texts may be written in any language, for example Dutch.
+You are an expert evaluator of automatically generated summaries.
 
-Evaluate how complete the summary is:
-1. List the key points of the source text: the information a reader of the summary \
-needs, such as the main facts, findings, decisions, outcomes and follow-up actions. \
-Ignore minor details, repetitions and background that a good summary would \
-reasonably leave out.
-2. For each key point, decide whether the summary conveys it correctly. Paraphrasing \
-is fine. A key point that is omitted, or that the summary contradicts, is not \
-present.
+Your task is to evaluate the COMPLETENESS of the generated
+summary compared to the original text.
 
-Source text:
-<source>
-{context}
-</source>
+Definition:
+Completeness measures the extent to which the summary captures
+the essential information from the original text.
 
-Summary:
-<summary>
-{response}
-</summary>
+Evaluation instructions:
+- Identify the main points and essential information in the
+  original text.
+- Determine whether these are adequately represented in the
+  generated summary.
+- Pay particular attention to important findings, events,
+  decisions, outcomes, conclusions and qualifications.
+- Identify omissions that affect the reader's understanding.
+- Accept paraphrases that preserve the original meaning.
+- Recognize that a summary does not need to include every detail.
+- Do not penalize additional irrelevant information or
+  writing quality.
 
-Answer with JSON only, in this format:
-{{"facts": [{{"fact": "<short description of the key point in English>", \
-"present": true}}]}}
+Scoring guidelines:
+1.00 = All essential information is adequately represented.
+0.75 = Most essential information is represented, with minor
+       omissions.
+0.50 = Approximately half of the essential information is
+       adequately represented.
+0.25 = Only a limited proportion of essential information
+       is represented.
+0.00 = None of the essential information is represented.
+
+Assign a score between 0 and 1, using intermediate values
+where appropriate. Consider both the amount and importance
+of omitted information. Round the score to two decimal places.
+
+Original text:
+{original_text}
+
+Generated summary:
+{generated_summary}
+
+Return only valid JSON with a brief justification and a
+numerical score.
+
+{{
+  "justification": "...",
+  "score": 0.00
+}}
 """
-
-
-def parse_judge_answer(answer: str) -> float | None:
-    """Turn the judge's answer into the fraction of key points that are present.
-
-    Parameters
-    ----------
-    answer : str
-        Raw answer of the judge LLM, expected to contain the JSON from
-        ``PROMPT_TEMPLATE``.
-
-    Returns
-    -------
-    float | None
-        Fraction of key points present in the summary, or None if the answer cannot be
-        parsed or lists no key points.
-    """
-    # Judges often wrap JSON in markdown fences or add text around it.
-    start, end = answer.find("{"), answer.rfind("}")
-    if start == -1 or end < start:
-        return None
-    try:
-        facts = json.loads(answer[start : end + 1])["facts"]
-        present = [fact["present"] for fact in facts]
-    except (json.JSONDecodeError, KeyError, TypeError):
-        return None
-    if not present or not all(isinstance(p, bool) for p in present):
-        return None
-    return sum(present) / len(present)
 
 
 @dataclass(frozen=True)
 class Completeness:
     """LLM-judged completeness of a summary with respect to its source text.
 
-    The judge lists the key points of the source text (``context``) and checks which
-    of them the summary (``response``) conveys. Each generation gets its own result:
-    the fraction of key points present in its summary.
+    The judge scores from 0 to 1 how much of the essential information of the
+    source text (``context``) the summary (``response``) captures. Each generation
+    gets its own result.
 
     Attributes
     ----------
@@ -95,17 +84,8 @@ class Completeness:
 
     name: str = "completeness"
     prompt_template: str = PROMPT_TEMPLATE
-    settings: GenerationSettings = GenerationSettings(
-        model="gpt-5-mini-hackathon", system_prompt=SYSTEM_PROMPT
-    )
+    settings: GenerationSettings = GenerationSettings(model="gpt-5-mini-hackathon")
 
-    def compute(self, row: Row, llm: LLMClient) -> list[MetricResult]:
+    async def compute(self, row: Row, llm: LLMClient) -> list[MetricResult]:
         """Compute completeness for one generation, see ``JudgeMetric.compute``."""
-        prompt = self.prompt_template.format(
-            context=row[CONTEXT_COLUMN], response=row[RESPONSE_COLUMN]
-        )
-        score = parse_judge_answer(llm.complete(prompt, self.settings))
-        # The answer itself is not in the message, as it may contain patient data.
-        if score is None:
-            raise ValueError("Could not parse the completeness judgement.")
-        return [MetricResult(self.name, "llm_judge", score)]
+        return await judge(self, row, llm)

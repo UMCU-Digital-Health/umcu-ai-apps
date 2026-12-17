@@ -7,6 +7,10 @@ to the matching list below.
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.completeness import (
     Completeness,
 )
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.faithfulness import (
+    Faithfulness,
+)
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.relevance import Relevance
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import (
     JudgeMetric,
     SimpleMetric,
@@ -55,4 +59,4 @@ SIMPLE_METRICS: list[SimpleMetric] = [
     DistinctN(),
     Readability(),
 ]
-JUDGE_METRICS: list[JudgeMetric] = [Completeness()]
+JUDGE_METRICS: list[JudgeMetric] = [Completeness(), Faithfulness(), Relevance()]

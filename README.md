@@ -62,10 +62,12 @@ The simple metrics download the NLTK data they need (`punkt_tab`, `stopwords`,
 `wordnet`) on first use. See `docs/developer-guide/llm-monitoring-metrics.md` for the
 list of metrics.
 
-The LLM-as-a-judge metrics call Azure OpenAI: set `AZURE_OPENAI_ENDPOINT`,
+The LLM-as-a-judge metrics (`completeness`, `faithfulness` and `relevance`, each a
+score from 0 to 1) call Azure OpenAI: set `AZURE_OPENAI_ENDPOINT`,
 `AZURE_OPENAI_API_KEY` and `OPENAI_API_VERSION` in `.env`. Without these the judge
 metrics are skipped. Each judge metric sets its Azure deployment name in its
-`GenerationSettings`. The pipeline reads `.env` from the directory it is started in, so
+`GenerationSettings`. The judge calls run concurrently, at most
+`MAX_CONCURRENT_JUDGE_CALLS` (in `pipeline.py`) at a time. The pipeline reads `.env` from the directory it is started in, so
 run it from the repository root.
 
 ## Quick start (local)

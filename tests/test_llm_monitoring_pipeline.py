@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import contextmanager
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -38,13 +39,31 @@ class EchoJudge:
     prompt_template: str = "{response}"
     settings: GenerationSettings = GenerationSettings(model="fake")
 
-    def compute(self, row: Row, llm: LLMClient) -> list[MetricResult]:
-        answer = llm.complete(row["response"], self.settings)
+    async def compute(self, row: Row, llm: LLMClient) -> list[MetricResult]:
+        answer = await llm.complete(row["response"], self.settings)
         return [MetricResult("judged", "llm_judge", float(answer))]
 
 
+@dataclass(frozen=True)
+class FailingJudge:
+    name: str = "failing_judge"
+    prompt_template: str = ""
+    settings: GenerationSettings = GenerationSettings(model="fake")
+
+    async def compute(self, row: Row, llm: LLMClient) -> list[MetricResult]:
+        raise ValueError("unparseable judgement")
+
+
 class EchoLLM:
-    def complete(self, prompt: str, settings: GenerationSettings) -> str:
+    def __init__(self) -> None:
+        self.open_calls = 0
+        self.max_open_calls = 0
+
+    async def complete(self, prompt: str, settings: GenerationSettings) -> str:
+        self.open_calls += 1
+        self.max_open_calls = max(self.max_open_calls, self.open_calls)
+        await asyncio.sleep(0.01)
+        self.open_calls -= 1
         return prompt
 
 
@@ -53,10 +72,10 @@ def stored(monkeypatch) -> list[MetricResult]:
     """Run the pipeline without MLflow and database; collect the stored results."""
     data = pd.DataFrame(
         {
-            "generation_id": [1, 2],
-            "context": ["c", "c"],
-            "response": ["1", "2"],
-            "department": ["ORT", "ORT"],
+            "generation_id": [1, 2, 3],
+            "context": ["c", "c", "c"],
+            "response": ["1", "2", "3"],
+            "department": ["ORT", "ORT", "ORT"],
         }
     )
     results: list[MetricResult] = []
@@ -72,7 +91,7 @@ def stored(monkeypatch) -> list[MetricResult]:
         pipeline, "write_to_database", lambda res, *args: results.extend(res)
     )
     monkeypatch.setattr(pipeline, "SIMPLE_METRICS", [Failing(), ParseText()])
-    monkeypatch.setattr(pipeline, "JUDGE_METRICS", [EchoJudge()])
+    monkeypatch.setattr(pipeline, "JUDGE_METRICS", [FailingJudge(), EchoJudge()])
     return results
 
 
@@ -86,11 +105,13 @@ def test_run_pipeline_scores_each_generation_with_each_metric(stored):
 
     assert [(r.generation_id, r.metric_name, r.value) for r in stored] == [
         ("1", "value", 1.0),
-        ("1", "judged", 1.0),
         ("2", "value", 2.0),
+        ("3", "value", 3.0),
+        ("1", "judged", 1.0),
         ("2", "judged", 2.0),
+        ("3", "judged", 3.0),
     ]
-    assert [r.metric_type for r in stored] == ["simple", "llm_judge"] * 2
+    assert [r.metric_type for r in stored] == ["simple"] * 3 + ["llm_judge"] * 3
     assert all(r.department == "ORT" for r in stored)
 
 
@@ -98,3 +119,12 @@ def test_run_pipeline_skips_judge_metrics_without_llm(stored):
     run(None)
 
     assert {r.metric_type for r in stored} == {"simple"}
+
+
+def test_run_pipeline_runs_judge_calls_concurrently_within_limit(stored, monkeypatch):
+    monkeypatch.setattr(pipeline, "MAX_CONCURRENT_JUDGE_CALLS", 2)
+    llm = EchoLLM()
+
+    run(llm)
+
+    assert llm.max_open_calls == 2

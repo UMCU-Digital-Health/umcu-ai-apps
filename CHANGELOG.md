@@ -20,7 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added sacrebleu, nltk, rouge-metric, rake-nltk, spacy, spacy-syllables and the `nl_core_news_lg` model to the `llm-monitoring` extra
 - Simple and judge metrics score one generation (`score`) and `run_pipeline` loops over the generations of the export and the metrics, instead of each metric looping in its own `compute`; the completeness judge metric follows this too
 - Implemented `write_to_database` for the llm_monitoring pipeline: a monitoring run and its metric results are stored in one transaction; the MLflow run id is optional
-- Added the completeness judge metric for llm_monitoring: the judge lists the key points of a source text and scores which fraction a generated summary conveys, one score per generation
+- Added the completeness, faithfulness and relevance judge metrics for llm_monitoring: the judge scores a generated summary against its source text from 0 to 1 and gives a brief justification, one score per generation
+- The llm_monitoring judge metrics run asynchronously: `LLMClient.complete` and `JudgeMetric.compute` are coroutines, and `run_pipeline` runs the judge calls concurrently, at most `MAX_CONCURRENT_JUDGE_CALLS` (10) at a time
 
 ## [1.1.6] - 2026-10-29
 

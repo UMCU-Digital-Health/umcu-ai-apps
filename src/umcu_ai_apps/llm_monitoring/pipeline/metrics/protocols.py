@@ -59,7 +59,7 @@ class GenerationSettings:
 class LLMClient(Protocol):
     """Connection to an LLM, shared by all judge metrics."""
 
-    def complete(self, prompt: str, settings: GenerationSettings) -> str:
+    async def complete(self, prompt: str, settings: GenerationSettings) -> str:
         """Send a prompt to the LLM and return its answer.
 
         Parameters
@@ -109,9 +109,10 @@ class SimpleMetric(Protocol):
 class JudgeMetric(Protocol):
     """A metric that uses an LLM as a judge on the texts of one generation.
 
-    The pipeline loops over the generations of the export and judges each one.
-    ``prompt_template`` and ``settings`` are part of the protocol so the pipeline
-    can log them to MLflow: changing the prompt changes the metric.
+    The pipeline judges all generations of the export concurrently, as the judge
+    calls wait on the LLM. ``prompt_template`` and ``settings`` are part of the
+    protocol so the pipeline can log them to MLflow: changing the prompt changes
+    the metric.
     """
 
     @property
@@ -129,7 +130,7 @@ class JudgeMetric(Protocol):
         """Settings used when calling the judge LLM."""
         ...
 
-    def compute(self, row: Row, llm: LLMClient) -> list[MetricResult]:
+    async def compute(self, row: Row, llm: LLMClient) -> list[MetricResult]:
         """Compute the metric for one generation.
 
         Parameters
