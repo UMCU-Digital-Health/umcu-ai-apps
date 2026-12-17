@@ -115,6 +115,22 @@ def test_run_pipeline_scores_each_generation_with_each_metric(stored):
     assert all(r.department == "ORT" for r in stored)
 
 
+def test_run_pipeline_stores_missing_department_as_none(stored, monkeypatch):
+    data = pd.DataFrame(
+        {
+            "generation_id": [1],
+            "context": ["c"],
+            "response": ["1"],
+            "department": [float("nan")],
+        }
+    )
+    monkeypatch.setattr(pipeline, "load_export", lambda export: data)
+
+    run(None)
+
+    assert [r.department for r in stored] == [None]
+
+
 def test_run_pipeline_skips_judge_metrics_without_llm(stored):
     run(None)
 

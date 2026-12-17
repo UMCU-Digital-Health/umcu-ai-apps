@@ -103,7 +103,8 @@ def run_pipeline(
         Connection to the LLM used by judge metrics. If None, judge metrics are
         skipped.
     """
-    rows: list[Row] = load_export(export).to_dict("records")
+    data = load_export(export)
+    rows: list[Row] = data.astype(object).where(data.notna(), None).to_dict("records")
 
     judge_metrics: list[JudgeMetric] = [] if llm is None else JUDGE_METRICS
     if llm is None:
@@ -122,5 +123,4 @@ def run_pipeline(
             results += asyncio.run(_run_judges(rows, judge_metrics, llm))
 
         write_to_mlflow(results, judge_metrics)
-
-    write_to_database(results, export, run.info.run_id, session_factory)
+        write_to_database(results, export, run.info.run_id, session_factory)

@@ -4,6 +4,7 @@ The processing follows the notebook the metrics were ported from:
 https://github.com/yuwenchen31/automatic_evaluation_clinical_summary/blob/master/dutch_summary/metric_calculation.ipynb
 """
 
+import re
 import string
 from functools import cache, lru_cache
 
@@ -21,7 +22,8 @@ NLTK_PACKAGES = {
     "stopwords": "corpora/stopwords",
 }
 # Anonymisation placeholders such as [PERSOON-1] say nothing about content quality.
-PLACEHOLDER_PARTS = ("leeftijd", "persoon", "ziekenhuis")
+# spaCy splits off the brackets, which are dropped as punctuation.
+PLACEHOLDER = re.compile(r"(PERSOON|LEEFTIJD|ZIEKENHUIS)(-\d+)?")
 
 
 @cache
@@ -125,7 +127,7 @@ def lemmatize(text: str) -> str:
         if not token.is_stop
         and not token.is_punct
         and not token.is_space
-        and not any(part in token.lemma_.lower() for part in PLACEHOLDER_PARTS)
+        and not PLACEHOLDER.fullmatch(token.text)
     )
 
 

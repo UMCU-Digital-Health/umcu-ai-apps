@@ -101,6 +101,10 @@ def _read_generated(path: Path) -> pd.DataFrame:
 def _read_dossiers(path: Path) -> pd.DataFrame:
     """Read the record notes into one context and reference per encounter."""
     notes = pd.read_parquet(path, columns=["enc_id", "date", "description", "content"])
+    empty = notes["content"].isna()
+    if empty.any():
+        logger.warning(f"Skipping {empty.sum()} notes without content.")
+    notes = notes[~empty].fillna({"description": ""})
     is_reference = notes["description"] == REFERENCE_DESCRIPTION
     reference = notes[is_reference].set_index("enc_id")["content"].rename("reference")
 

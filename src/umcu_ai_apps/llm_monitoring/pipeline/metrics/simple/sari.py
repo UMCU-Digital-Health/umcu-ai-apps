@@ -149,6 +149,8 @@ class Sari:
 
     def compute(self, row: Row) -> list[MetricResult]:
         """Compute the metric for one generation, see ``SimpleMetric.compute``."""
+        if not row.get(REFERENCE_COLUMN):
+            return []
         score = sari_sentence(
             normalize(row[CONTEXT_COLUMN]),
             normalize(row[RESPONSE_COLUMN]),

@@ -27,6 +27,8 @@ class Bleu:
 
     def compute(self, row: Row) -> list[MetricResult]:
         """Compute the metric for one generation, see ``SimpleMetric.compute``."""
+        if not row.get(REFERENCE_COLUMN):
+            return []
         result = _BLEU.corpus_score([row[RESPONSE_COLUMN]], [[row[REFERENCE_COLUMN]]])
         return [MetricResult("bleu", "simple", result.score)]
 

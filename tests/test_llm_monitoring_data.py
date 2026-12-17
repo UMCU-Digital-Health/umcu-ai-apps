@@ -101,6 +101,22 @@ def test_skips_failed_generations_and_keeps_missing_references(tmp_path: Path) -
     assert data["reference"].isna().tolist() == [False, True]
 
 
+def test_skips_notes_without_content(tmp_path: Path) -> None:
+    export = _write_export(
+        tmp_path,
+        notes=[
+            (1, date(2025, 1, 1), "Anamnese", "first"),
+            (1, date(2025, 1, 2), "Beloop", None),
+            (1, date(2025, 1, 3), None, "untitled"),
+        ],
+        generated=[(1, {"A": "x"}, True)],
+    )
+
+    row = load_export(export).iloc[0]
+
+    assert row["context"] == "2025-01-01 - Anamnese:\nfirst\n\n2025-01-03 - :\nuntitled"
+
+
 def test_duplicate_reference_raises(tmp_path: Path) -> None:
     export = _write_export(
         tmp_path,

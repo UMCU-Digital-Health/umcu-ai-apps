@@ -85,6 +85,15 @@ def test_get_llm_client_without_config_returns_none(no_azure_env: None) -> None:
     assert get_llm_client() is None
 
 
+def test_get_llm_client_with_empty_config_returns_none(
+    no_azure_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in AZURE_ENV_VARS:
+        monkeypatch.setenv(name, "")
+
+    assert get_llm_client() is None
+
+
 def test_get_llm_client_with_partial_config_raises(
     azure_env: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:

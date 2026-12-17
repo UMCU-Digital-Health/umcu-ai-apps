@@ -12,6 +12,7 @@ to carry out the whole plan, so Phase 6 is done and step 1.6 is skipped.
 | Phase | Status | Package lines | Modules | Packages | Test lines | Tests |
 |---|---|---|---|---|---|---|
 | 0 Baseline | done | 2,184 | 28 | 7 | 796 | 68 passed |
+| 1 Bugs | done | 2,198 | 28 | 7 | 861 | 76 passed |
 
 The Phase 0 snapshot is a script outside the repository. It runs the real
 `run_pipeline` on the mock export, with a fake judge LLM and a SQLite database and
@@ -23,6 +24,15 @@ MLflow store in a temporary folder. It dumps:
 - every judge call, with its prompt and settings.
 
 Two runs give identical output.
+
+Phase 1 notes:
+
+- Each new regression test fails on the old code (8 tests).
+- Snapshot diff: only `rouge_1`, `rouge_2` and `rouge_l` change, on 2 of the 17
+  generations (B2, as intended).
+- Step 1.6 is skipped, because Phase 6 removes NLTK.
+- The fix for B2 matches `(PERSOON|LEEFTIJD|ZIEKENHUIS)(-\d+)?` on the token text. It
+  is still unchecked against real exports (D2).
 
 ## Summary
 
@@ -147,7 +157,8 @@ The core types, docstrings omitted:
 @dataclass(frozen=True)
 class SimpleMetric:
     name: str  # used in logs
-    compute: Callable[[Generation], dict[str, float]]  # result name -> value; {} if undefined
+    # Returns the values by result name; {} if the metric is undefined.
+    compute: Callable[[Generation], dict[str, float]]
 
 
 @dataclass(frozen=True)

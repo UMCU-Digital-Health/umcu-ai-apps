@@ -14,12 +14,18 @@ from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.bleu import (  # noqa: 
     Bleu,
     SelfBleu,
 )
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.rouge import (  # noqa: E402
+    Rouge,
+)
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.sari import (  # noqa: E402
     Sari,
 )
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.source import (  # noqa: E402
     NovelNgrams,
     extractive_fragments,
+)
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.text import (  # noqa: E402
+    lemmatize,
 )
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.translation import (  # noqa: E402
     Chrf,
@@ -40,7 +46,7 @@ RESPONSE = (
 )
 
 
-def make_row(**columns: str) -> dict[str, str]:
+def make_row(**columns: str | None) -> dict[str, str | None]:
     row = {
         "generation_id": "1",
         "context": CONTEXT,
@@ -83,6 +89,24 @@ def test_sari_is_maximal_when_everything_is_identical():
     row = make_row(response=CONTEXT, reference=CONTEXT)
 
     assert values(Sari().compute(row))["sari"] == pytest.approx(100)
+
+
+@pytest.mark.parametrize("metric", [Bleu(), Chrf(), Rouge(), Sari()])
+def test_reference_metrics_skip_missing_reference(metric):
+    row = make_row()
+    del row["reference"]
+
+    assert metric.compute(make_row(reference=None)) == []
+    assert metric.compute(row) == []
+
+
+def test_lemmatize_drops_placeholders_but_keeps_words_containing_them():
+    lemmas = lemmatize(
+        "Na ziekenhuisopname werd [PERSOON-1] naar [ZIEKENHUIS] verwezen."
+    )
+
+    assert "ziekenhuisopname" in lemmas.split()
+    assert "PERSOON-1" not in lemmas and "ZIEKENHUIS" not in lemmas
 
 
 def test_self_bleu_skips_single_sentence():

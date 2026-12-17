@@ -36,9 +36,9 @@ De metrics worden per generatie berekend en niet geaggregeerd: elke score wordt 
 tabel `metric_result` opgeslagen met de `generation_id` als `reference_id` (nu de
 encounter-id). Gemiddelden, bijvoorbeeld per afdeling of per periode,
 worden later in de UI berekend. `run_pipeline` loopt over de generaties en roept per
-generatie elke metric aan. Faalt een metric op een generatie, bijvoorbeeld omdat
-`reference` ontbreekt, dan wordt de fout gelogd en krijgt die generatie voor die metric
-geen score.
+generatie elke metric aan. Metrics die `reference` nodig hebben, slaan generaties zonder
+referentie over. Faalt een metric op een generatie, dan wordt de fout gelogd en krijgt die
+generatie voor die metric geen score.
 
 ## Metrics
 

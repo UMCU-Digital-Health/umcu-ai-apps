@@ -9,7 +9,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Every field gets the full variable name as alias, so validation errors name the
 # variable to set in .env rather than the Python field.
-_CONFIG = SettingsConfigDict(env_file=".env", extra="ignore")
+_CONFIG = SettingsConfigDict(env_file=".env", extra="ignore", env_ignore_empty=True)
 
 
 class AzureOpenAISettings(BaseSettings):

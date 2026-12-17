@@ -30,6 +30,8 @@ class Rouge:
 
     def compute(self, row: Row) -> list[MetricResult]:
         """Compute the metric for one generation, see ``SimpleMetric.compute``."""
+        if not row.get(REFERENCE_COLUMN):
+            return []
         scores = _ROUGE.evaluate(
             [lemmatize(row[RESPONSE_COLUMN])], [[lemmatize(row[REFERENCE_COLUMN])]]
         )
