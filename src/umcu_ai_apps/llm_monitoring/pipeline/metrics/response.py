@@ -5,11 +5,7 @@ from statistics import mean
 from sacrebleu.metrics import BLEU
 
 from umcu_ai_apps.llm_monitoring.pipeline.data import Generation
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.text import (
-    parse,
-    split_sentences,
-    split_words,
-)
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.text import parse, sentences
 
 _BLEU = BLEU()
 
@@ -20,17 +16,17 @@ def self_bleu(generation: Generation) -> dict[str, float]:
     A high score means the document repeats itself. Documents with fewer than two
     sentences get no value.
     """
-    sentences = split_sentences(generation.response)
-    if len(sentences) < 2:
+    parts = sentences(generation.response)
+    if len(parts) < 2:
         return {}
     # The notebook returned inside the loop, so it only scored the first
     # sentence; here every sentence is scored, as its description intends.
     scores = [
         _BLEU.corpus_score(
             [sentence],
-            [[other] for j, other in enumerate(sentences) if j != i],
+            [[other] for j, other in enumerate(parts) if j != i],
         ).score
-        for i, sentence in enumerate(sentences)
+        for i, sentence in enumerate(parts)
     ]
     return {"self_bleu": mean(scores)}
 
@@ -43,15 +39,13 @@ def readability(generation: Generation) -> dict[str, float]:
     have more syllables on average.
     """
     text = generation.response
-    words = split_words(text, keep_punctuation=False)
+    words = [token for token in parse(text) if not (token.is_punct or token.is_space)]
     if not words:
         return {}
-    syllables = sum(token._.syllables_count or 0 for token in parse(text))
+    syllables = sum(token._.syllables_count or 0 for token in words)
     # The notebook divided the syllables by all tokens, punctuation included;
     # its own formula divides by the number of words.
     score = (
-        206.835
-        - 0.93 * len(words) / len(split_sentences(text))
-        - 77 * syllables / len(words)
+        206.835 - 0.93 * len(words) / len(sentences(text)) - 77 * syllables / len(words)
     )
     return {"readability": score}

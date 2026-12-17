@@ -4,15 +4,8 @@ import math
 from collections import Counter
 from collections.abc import Sequence
 
-from rake_nltk import Rake
-
 from umcu_ai_apps.llm_monitoring.pipeline.data import Generation
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.text import (
-    ensure_nltk_data,
-    get_nlp,
-    ngrams,
-    split_words,
-)
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.text import get_nlp, ngrams, words
 
 # Number of keywords of the generated document that uniformity locates in the source.
 UNIFORMITY_TOP_N = 20
@@ -83,13 +76,13 @@ def fragments(generation: Generation) -> dict[str, float]:
 def novel_ngrams(generation: Generation) -> dict[str, float]:
     """Percentage of distinct n-grams in the generated document not in the source.
 
-    Degree of abstraction from Tang et al. (2023). Both texts are lowercased and
-    tokenized without punctuation. Results: ``novel_1gram`` and ``novel_2gram``.
+    Degree of abstraction from Tang et al. (2023). Both texts are split into
+    lowercased words, without punctuation. Results: ``novel_1gram`` and ``novel_2gram``.
     """
     # The notebook split on whitespace, so a word followed by punctuation
     # ("opname,") counted as novel even when the source contained it.
-    summary = split_words(generation.response.lower(), keep_punctuation=False)
-    source = split_words(generation.context.lower(), keep_punctuation=False)
+    summary = words(generation.response)
+    source = words(generation.context)
     scores: dict[str, float] = {}
     for n in (1, 2):
         summary_ngrams = set(ngrams(summary, n))
@@ -100,14 +93,12 @@ def novel_ngrams(generation: Generation) -> dict[str, float]:
 
 
 def _keywords(text: str) -> set[str]:
-    """Return the most frequent words of the RAKE key phrases of a text, lowercased."""
-    ensure_nltk_data()
-    rake = Rake(language="dutch")
-    rake.extract_keywords_from_text(text)
-    words = Counter(
-        word for phrase in rake.get_ranked_phrases() for word in phrase.split()
-    )
-    return {word for word, _ in words.most_common(UNIFORMITY_TOP_N)}
+    """Return the most frequent words of a text that are not stopwords."""
+    # The notebook took the words of RAKE key phrases, which with its default
+    # settings are exactly these words, apart from ties.
+    stop_words = get_nlp().Defaults.stop_words
+    counts = Counter(word for word in words(text) if word not in stop_words)
+    return {word for word, _ in counts.most_common(UNIFORMITY_TOP_N)}
 
 
 def uniformity(generation: Generation) -> dict[str, float]:
@@ -119,7 +110,7 @@ def uniformity(generation: Generation) -> dict[str, float]:
     Documents whose keywords do not occur in the source get no value.
     """
     keywords = _keywords(generation.response)
-    source = split_words(generation.context.lower())
+    source = words(generation.context)
     deciles = [
         min(int(position / len(source) * 10), 9)
         for position, word in enumerate(source)

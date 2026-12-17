@@ -11,14 +11,11 @@ metrics bewust zijn weggelaten, staat onder [Weggelaten metrics](#weggelaten-met
 ## Installatie
 
 De metrics hebben de optionele extra `llm-monitoring` nodig. Die installeert onder andere
-sacreBLEU, NLTK, spaCy en het Nederlandse spaCy-model `nl_core_news_lg` (~550 MB):
+sacreBLEU, spaCy en het Nederlandse spaCy-model `nl_core_news_lg` (~550 MB):
 
 ```bash
 uv sync --extra llm-monitoring
 ```
-
-Bij het eerste gebruik downloadt NLTK de benodigde data (`punkt_tab` en `stopwords`) naar
-`~/nltk_data`.
 
 ## Invoer
 
@@ -78,9 +75,13 @@ beschrijving:
 
 Daarnaast wijkt de pipeline bewust af van de notebook:
 
-- **Novel n-grams** splitst de teksten met de NLTK-tokenizer en negeert leestekens. De
-  notebook splitste op spaties, waardoor "opname," als nieuw woord telde als het dossier
-  "opname" bevatte.
+- **Woorden en zinnen** komen voor alle metrics uit hetzelfde spaCy-model. De notebook
+  gebruikte daarnaast NLTK. spaCy ziet een kopje als "Reden van opname:" als aparte zin.
+- **Novel n-grams** negeert leestekens. De notebook splitste op spaties, waardoor
+  "opname," als nieuw woord telde als het dossier "opname" bevatte.
+- **Uniformity** gebruikt als kernwoorden de woorden die het vaakst in het document
+  voorkomen, zonder stopwoorden. De notebook haalde ze uit RAKE-sleutelzinnen; met de
+  standaardinstellingen van RAKE zijn dat dezelfde woorden, op gelijke aantallen na.
 - **Readability** gebruikt de constanten van Flesch-Douma
   (`206,835 - 0,93 × woorden per zin - 77 × lettergrepen per woord`). De notebook gebruikte
   de Engelse constanten, die Nederlandse teksten te laag scoren.

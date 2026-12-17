@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added a selection of the simple (lexical) metrics of the automatic_evaluation_clinical_summary notebook to the llm_monitoring pipeline: BLEU, Self-BLEU, chrF++, ROUGE-1/2/L, SARI, coverage/density/compression, novel n-grams, uniformity and readability, computed per generation without aggregation. Novel n-grams ignore punctuation and readability uses the Dutch Flesch-Douma formula; redundant or unsuitable notebook metrics (METEOR, NIST, JS divergence, abstractivity, redundancy, MTLD, distinct-n) are left out, see the developer guide
 - `department` of a llm_monitoring metric result is now optional, and a result can be linked to a single generation via `generation_id`, stored as `reference_id` in the `metric_result` table
 - The llm_monitoring export keeps `department` as optional column, so simple metric results are stored with the department of their generation
-- Added sacrebleu, nltk, rouge-metric, rake-nltk, spacy, spacy-syllables and the `nl_core_news_lg` model to the `llm-monitoring` extra
+- Added sacrebleu, rouge-metric, spacy, spacy-syllables and the `nl_core_news_lg` model to the `llm-monitoring` extra
 - Simple and judge metrics score one generation (`score`) and `run_pipeline` loops over the generations of the export and the metrics, instead of each metric looping in its own `compute`; the completeness judge metric follows this too
 - Implemented `write_to_database` for the llm_monitoring pipeline: a monitoring run and its metric results are stored in one transaction; the MLflow run id is optional
 - Added the completeness, faithfulness and relevance judge metrics for llm_monitoring: the judge scores a generated summary against its source text from 0 to 1 and gives a brief justification, one score per generation
@@ -35,8 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - llm_monitoring: metrics receive a typed `Generation`, built by `to_generations`, instead of a dict per row; `Row` and the `*_COLUMN` constants are removed
 
+- llm_monitoring: all simple metrics split text into words and sentences with the spaCy model, instead of also with NLTK, and uniformity takes the most frequent non-stopwords as keywords instead of the words of RAKE key phrases. This shifts the values of `self_bleu`, `readability`, `uniformity` and, slightly, `novel_1gram` and `novel_2gram`; no NLTK data is downloaded any more
+
 ### Removed
 - Removed the empty llm_monitoring `dashboard` package; the dashboard is planned
+- Removed nltk and rake-nltk from the `llm-monitoring` extra
 
 ### Fixed
 - llm_monitoring: empty `AZURE_OPENAI_*` variables skip the judge metrics, as `.env_example` describes, instead of stopping the pipeline

@@ -17,6 +17,7 @@ to carry out the whole plan, so Phase 6 is done and step 1.6 is skipped.
 | 3 Judges as data | done | 2,016 | 22 | 5 | 841 | 76 passed |
 | 4 Simple metrics as functions | done | 1,856 | 19 | 4 | 812 | 76 passed |
 | 5 Typed `Generation` | done | 1,896 | 19 | 4 | 828 | 77 passed |
+| 6 One NLP stack | done | 1,863 | 19 | 4 | 828 | 77 passed |
 
 The Phase 0 snapshot is a script outside the repository. It runs the real
 `run_pipeline` on the mock export, with a fake judge LLM and a SQLite database and
@@ -54,6 +55,37 @@ Phase 5 notes:
   and `to_generations`, with their docstrings, outweigh the removed constants. In
   return, ty checks every field access in the metrics, and missing values become
   `None` in one place.
+
+Phase 6 notes:
+
+- `nltk` and `rake-nltk` are removed from the `llm-monitoring` extra, so nothing is
+  downloaded at run time any more.
+- spaCy splits blank lines between sections into whitespace-only sentences (36 of 518
+  on the mock data), so `sentences()` drops those.
+- The snapshot changes only these results (17 mock generations):
+
+  | Result | Changed | Mean before | Mean after | Largest change |
+  |---|---|---|---|---|
+  | `self_bleu` | 17/17 | 32.85 | 26.14 | 8.99 |
+  | `readability` | 17/17 | 32.01 | 35.40 | 4.41 |
+  | `uniformity` | 16/17 | 0.672 | 0.744 | 0.295 |
+  | `novel_1gram` | 4/17 | 67.22 | 67.14 | 0.77 |
+  | `novel_2gram` | 3/17 | 94.71 | 94.68 | 0.39 |
+
+  `self_bleu` and `readability` move most. spaCy treats a section header such as
+  "Reden van opname:" as its own sentence, where NLTK merged it into the next one, and
+  `uniformity` now uses spaCy's larger Dutch stopword list.
+
+Result: the package went from 2,184 to 1,863 lines (−15 %), and from 28 modules in 7
+packages to 19 modules in 4 packages, with 2 dependencies fewer. The five confirmed
+bugs are fixed, with 9 regression tests. The tests went from 796 to 828 lines, and
+from 68 to 77 tests. The reduction is smaller than the 1,750 lines estimated in the
+plan, for two reasons:
+
+- the `Generation` type adds 40 lines;
+- the judge dataclass is about as long as the protocol it replaced.
+
+Most of what remains is NumPy docstrings and 190 lines of prompt text.
 
 ## Summary
 

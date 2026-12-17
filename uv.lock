@@ -987,15 +987,6 @@ wheels = [
 ]
 
 [[package]]
-name = "defusedxml"
-version = "0.7.1"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/0f/d5/c66da9b79e5bdb124974bfe172b4daf3c984ebd9c2a06e2b8a4dc7331c72/defusedxml-0.7.1.tar.gz", hash = "sha256:1bb3032db185915b62d7c6209c5a8792be6a32ab2fedacc84e01b52c51aa3e69", size = 75520, upload-time = "2021-03-08T10:59:26.269Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/07/6c/aa3f2f849e01cb6a001cd8554a88d4c77c5c1a31c95bdf1cf9301e6d9ef4/defusedxml-0.7.1-py2.py3-none-any.whl", hash = "sha256:a352e7e428770286cc899e2542b6cdaedb2b4953ff269a210103ec58f6198a61", size = 25604, upload-time = "2021-03-08T10:59:24.45Z" },
-]
-
-[[package]]
 name = "docker"
 version = "7.2.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2434,22 +2425,6 @@ wheels = [
 ]
 
 [[package]]
-name = "nltk"
-version = "3.10.4"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "click" },
-    { name = "defusedxml" },
-    { name = "joblib" },
-    { name = "regex" },
-    { name = "tqdm" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/3a/cb/bbaa9be58e95d21729c6b9194376610230e0755f6de0bf38b6acc0dce079/nltk-3.10.4.tar.gz", hash = "sha256:44679f4e9220abfd496d2c8cdb22f8425ccbe557604f9aa5cacb1c44003dabc1", size = 4300570, upload-time = "2026-10-21T11:34:35.851Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/a2/04/e7816813e409ca874ba2fcc35455db0e4130b79eb277e1f9edd270ca3c69/nltk-3.10.4-py3-none-any.whl", hash = "sha256:769ba5413f265b7d3e87cd163cc28efa01e29eeef8bb6080bc907949d9fcfb51", size = 1722994, upload-time = "2026-10-21T11:34:27.975Z" },
-]
-
-[[package]]
 name = "numpy"
 version = "2.5.5"
 source = { registry = "https://pypi.org/simple" }
@@ -3487,18 +3462,6 @@ wheels = [
 ]
 
 [[package]]
-name = "rake-nltk"
-version = "1.0.6"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "nltk" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/da/b1/53392b9ba76fdb1e9de3198f63eb1cb92529c80201e0709162d140134b30/rake-nltk-1.0.6.tar.gz", hash = "sha256:7813d680b2ce77b51cdac1757f801a87ff47682c9dbd2982aea3b66730346122", size = 9089, upload-time = "2021-09-15T05:13:18.346Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/3b/e5/18876d587142df57b1c70ef752da34664bb7dd383710ccf3ccaefba2aa0c/rake_nltk-1.0.6-py3-none-any.whl", hash = "sha256:1c1ffdb64cae8cb99d169d53a5ffa4635f1c4abd3a02c6e22d5d083136bdc5c1", size = 9103, upload-time = "2021-09-15T05:13:19.937Z" },
-]
-
-[[package]]
 name = "referencing"
 version = "0.37.0"
 source = { registry = "https://pypi.org/simple" }
@@ -4451,11 +4414,9 @@ dependencies = [
 llm-monitoring = [
     { name = "mlflow" },
     { name = "nl-core-news-lg" },
-    { name = "nltk" },
     { name = "openai" },
     { name = "pandas", extra = ["parquet"] },
     { name = "pydantic-settings" },
-    { name = "rake-nltk" },
     { name = "rouge-metric" },
     { name = "sacrebleu" },
     { name = "spacy" },
@@ -4483,13 +4444,11 @@ requires-dist = [
     { name = "dash-bootstrap-components", specifier = ">=2.0.4" },
     { name = "mlflow", marker = "extra == 'llm-monitoring'", specifier = ">=3.18.0" },
     { name = "nl-core-news-lg", marker = "extra == 'llm-monitoring'", url = "https://github.com/explosion/spacy-models/releases/download/nl_core_news_lg-3.8.0/nl_core_news_lg-3.8.0-py3-none-any.whl" },
-    { name = "nltk", marker = "extra == 'llm-monitoring'", specifier = ">=3.10.4" },
     { name = "openai", marker = "extra == 'llm-monitoring'", specifier = ">=3.62.2" },
     { name = "pandas", extras = ["parquet"], marker = "extra == 'llm-monitoring'", specifier = ">=3.1.2" },
     { name = "pydantic-settings", marker = "extra == 'llm-monitoring'", specifier = ">=2.16.4" },
     { name = "pymssql", specifier = ">=2.4.3" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
-    { name = "rake-nltk", marker = "extra == 'llm-monitoring'", specifier = ">=1.0.6" },
     { name = "rich", specifier = ">=15.0.0" },
     { name = "rouge-metric", marker = "extra == 'llm-monitoring'", specifier = ">=1.0.1" },
     { name = "sacrebleu", marker = "extra == 'llm-monitoring'", specifier = ">=2.6.0" },
