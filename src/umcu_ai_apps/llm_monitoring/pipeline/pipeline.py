@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from dataclasses import replace
+from typing import Literal
 
 import mlflow
 from sqlalchemy.orm import sessionmaker
@@ -33,14 +33,18 @@ logger = logging.getLogger(__name__)
 MAX_CONCURRENT_JUDGE_CALLS = 10
 
 
-def _for_generation(results: list[MetricResult], row: Row) -> list[MetricResult]:
+def _results(
+    values: dict[str, float], metric_type: Literal["simple", "llm_judge"], row: Row
+) -> list[MetricResult]:
     return [
-        replace(
-            result,
-            generation_id=str(row[GENERATION_ID_COLUMN]),
+        MetricResult(
+            name,
+            metric_type,
+            value,
             department=row.get(DEPARTMENT_COLUMN),
+            generation_id=str(row[GENERATION_ID_COLUMN]),
         )
-        for result in results
+        for name, value in values.items()
     ]
 
 
@@ -53,11 +57,11 @@ def _log_failure(name: str, row: Row) -> None:
 
 def _run_metric(metric: SimpleMetric, row: Row) -> list[MetricResult]:
     try:
-        results = metric.compute(row)
+        values = metric.compute(row)
     except Exception:
         _log_failure(metric.name, row)
         return []
-    return _for_generation(results, row)
+    return _results(values, "simple", row)
 
 
 async def _run_judge(
@@ -65,11 +69,11 @@ async def _run_judge(
 ) -> list[MetricResult]:
     async with limit:
         try:
-            results = await metric.compute(row, llm)
+            value = await metric.compute(row, llm)
         except Exception:
             _log_failure(metric.name, row)
             return []
-    return _for_generation(results, row)
+    return _results({metric.name: value}, "llm_judge", row)
 
 
 async def _run_judges(

@@ -1,6 +1,5 @@
 import asyncio
 from contextlib import contextmanager
-from dataclasses import dataclass
 from types import SimpleNamespace
 
 import pandas as pd
@@ -15,24 +14,16 @@ from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import (
     LLMClient,
     MetricResult,
     Row,
+    SimpleMetric,
 )
 
 
-@dataclass(frozen=True)
-class ParseText:
-    name: str = "parse_text"
-
-    def compute(self, row: Row) -> list[MetricResult]:
-        return [MetricResult("value", "simple", float(row["response"]))]
+def fail(row: Row) -> dict[str, float]:
+    raise RuntimeError("broken metric")
 
 
-@dataclass(frozen=True)
-class Failing:
-    name: str = "failing"
-
-    def compute(self, row: Row) -> list[MetricResult]:
-        raise RuntimeError("broken metric")
-
+PARSE_TEXT = SimpleMetric("parse_text", lambda row: {"value": float(row["response"])})
+FAILING = SimpleMetric("failing", fail)
 
 ECHO_JUDGE = JudgeMetric(
     "judged", "{generated_summary}", GenerationSettings(model="fake"), float
@@ -78,7 +69,7 @@ def stored(monkeypatch) -> list[MetricResult]:
     monkeypatch.setattr(
         pipeline, "write_to_database", lambda res, *args: results.extend(res)
     )
-    monkeypatch.setattr(pipeline, "SIMPLE_METRICS", [Failing(), ParseText()])
+    monkeypatch.setattr(pipeline, "SIMPLE_METRICS", [FAILING, PARSE_TEXT])
     monkeypatch.setattr(pipeline, "JUDGE_METRICS", [FAILING_JUDGE, ECHO_JUDGE])
     return results
 

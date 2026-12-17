@@ -1,9 +1,4 @@
-"""Protocols and data classes that define what a metric is.
-
-A simple metric is any class with a matching ``name`` and ``compute``; its attributes
-are read-only properties in the protocol, so frozen dataclasses match. A judge metric
-is a ``JudgeMetric`` with its own prompt and answer parser.
-"""
+"""Data classes that define what a metric is and what it produces."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -80,33 +75,21 @@ class LLMClient(Protocol):
         ...
 
 
-class SimpleMetric(Protocol):
+@dataclass(frozen=True)
+class SimpleMetric:
     """A metric that is computed from the texts of one generation, e.g. ROUGE.
 
-    The pipeline loops over the generations of the export and computes each one.
+    Attributes
+    ----------
+    name : str
+        Name of the metric, used in logs.
+    compute : Callable[[Row], dict[str, float]]
+        Computes the values for one generation by result name, e.g. ``rouge_1`` and
+        ``rouge_2``. A value that is undefined for the generation is left out.
     """
 
-    @property
-    def name(self) -> str:
-        """Name of the metric."""
-        ...
-
-    def compute(self, row: Row) -> list[MetricResult]:
-        """Compute the metric for one generation.
-
-        Parameters
-        ----------
-        row : Row
-            The generation, by column name.
-
-        Returns
-        -------
-        list[MetricResult]
-            The computed values, e.g. ``rouge_1`` and ``rouge_2``. A value that
-            is undefined for the generation is left out. The pipeline fills in
-            ``generation_id`` and ``department``.
-        """
-        ...
+    name: str
+    compute: Callable[[Row], dict[str, float]]
 
 
 @dataclass(frozen=True)
@@ -135,7 +118,7 @@ class JudgeMetric:
     settings: GenerationSettings
     parse: Callable[[str], float | None]
 
-    async def compute(self, row: Row, llm: LLMClient) -> list[MetricResult]:
+    async def compute(self, row: Row, llm: LLMClient) -> float:
         """Let the LLM judge one generation.
 
         Parameters
@@ -147,9 +130,8 @@ class JudgeMetric:
 
         Returns
         -------
-        list[MetricResult]
-            The judged value. The pipeline fills in ``generation_id`` and
-            ``department``.
+        float
+            The judged value, stored under the name of the metric.
 
         Raises
         ------
@@ -163,4 +145,4 @@ class JudgeMetric:
         # The answer itself is not in the message, as it may contain patient data.
         if value is None:
             raise ValueError(f"Could not parse the {self.name} judgement.")
-        return [MetricResult(self.name, "llm_judge", value)]
+        return value

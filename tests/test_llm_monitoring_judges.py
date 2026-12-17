@@ -14,7 +14,6 @@ from umcu_ai_apps.llm_monitoring.pipeline.metrics.judges import (
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import (
     GenerationSettings,
     JudgeMetric,
-    MetricResult,
 )
 
 JUDGES: list[JudgeMetric] = [COMPLETENESS, FAITHFULNESS, RELEVANCE]
@@ -67,9 +66,7 @@ def test_parse_judge_answer_invalid(answer: str) -> None:
 def test_compute_per_generation(metric: JudgeMetric) -> None:
     llm = FakeLLM(judge_answer(0.75))
 
-    results = asyncio.run(metric.compute(ROW, llm))
-
-    assert results == [MetricResult(metric.name, "llm_judge", 0.75)]
+    assert asyncio.run(metric.compute(ROW, llm)) == 0.75
     assert "context 1" in llm.prompts[0] and "response 1" in llm.prompts[0]
     assert '{\n  "justification": "...",\n  "score": 0.00\n}' in llm.prompts[0]
 
@@ -100,9 +97,7 @@ def test_count_statements_invalid(answer: str) -> None:
 def test_medical_device_check_counts_decision_support() -> None:
     llm = FakeLLM(statements_answer(2))
 
-    results = asyncio.run(MEDICAL_DEVICE_CHECK.compute(ROW, llm))
-
-    assert results == [MetricResult("medical_device_check", "llm_judge", 2.0)]
+    assert asyncio.run(MEDICAL_DEVICE_CHECK.compute(ROW, llm)) == 2.0
     assert "context 1" in llm.prompts[0] and "response 1" in llm.prompts[0]
     assert '{"statements": [{"statement": "<the statement' in llm.prompts[0]
 

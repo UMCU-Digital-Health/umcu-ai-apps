@@ -4,7 +4,6 @@ The original code is licensed under Apache 2.0.
 """
 
 from collections import Counter
-from dataclasses import dataclass
 
 from sacrebleu.tokenizers.tokenizer_13a import Tokenizer13a
 
@@ -13,7 +12,8 @@ from umcu_ai_apps.llm_monitoring.pipeline.data import (
     REFERENCE_COLUMN,
     RESPONSE_COLUMN,
 )
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import MetricResult, Row
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import Row
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.text import ngrams
 
 _TOKENIZER = Tokenizer13a()
 
@@ -24,35 +24,32 @@ def _f1(precision: float, recall: float) -> float:
     return 0.0
 
 
-def _string_ngrams(tokens: list[str], n: int) -> list[str]:
-    return [" ".join(tokens[i : i + n]) for i in range(len(tokens) - n + 1)]
-
-
 def sari_ngram(
-    source: list[str], candidate: list[str], references: list[list[str]]
+    source: list[tuple[str, ...]],
+    candidate: list[tuple[str, ...]],
+    reference: list[tuple[str, ...]],
 ) -> tuple[float, float, float]:
     """Compute the keep, deletion and addition scores for one n-gram order.
 
+    The original supports several references; the pipeline always has one.
+
     Parameters
     ----------
-    source : list[str]
+    source : list[tuple[str, ...]]
         N-grams of the source.
-    candidate : list[str]
+    candidate : list[tuple[str, ...]]
         N-grams of the generated text.
-    references : list[list[str]]
-        N-grams of each reference.
+    reference : list[tuple[str, ...]]
+        N-grams of the reference.
 
     Returns
     -------
     tuple[float, float, float]
         Keep F1, deletion precision and addition F1.
     """
-    num_refs = len(references)
-    reference_counter = Counter(gram for ref in references for gram in ref)
-    source_counter = Counter({g: c * num_refs for g, c in Counter(source).items()})
-    candidate_counter = Counter(
-        {g: c * num_refs for g, c in Counter(candidate).items()}
-    )
+    source_counter = Counter(source)
+    candidate_counter = Counter(candidate)
+    reference_counter = Counter(reference)
 
     # A score whose denominator is empty is 1, so a perfect match scores highest.
     keep = source_counter & candidate_counter
@@ -86,7 +83,7 @@ def sari_ngram(
     )
 
 
-def sari_sentence(source: str, candidate: str, references: list[str]) -> float:
+def sari_sentence(source: str, candidate: str, reference: str) -> float:
     """Compute SARI for one generated text, on 1- to 4-grams.
 
     Parameters
@@ -95,25 +92,20 @@ def sari_sentence(source: str, candidate: str, references: list[str]) -> float:
         The normalised source text.
     candidate : str
         The normalised generated text.
-    references : list[str]
-        The normalised references.
+    reference : str
+        The normalised reference.
 
     Returns
     -------
     float
         The SARI score, between 0 and 1.
     """
-    keep_scores, delete_scores, add_scores = [], [], []
-    for n in range(1, 5):
-        keep, delete, add = sari_ngram(
-            _string_ngrams(source.split(" "), n),
-            _string_ngrams(candidate.split(" "), n),
-            [_string_ngrams(ref.split(" "), n) for ref in references],
-        )
-        keep_scores.append(keep)
-        delete_scores.append(delete)
-        add_scores.append(add)
-    return (sum(keep_scores) + sum(delete_scores) + sum(add_scores)) / 12
+    tokens = [text.split(" ") for text in (source, candidate, reference)]
+    keep, delete, add = zip(
+        *(sari_ngram(*(ngrams(t, n) for t in tokens)) for n in range(1, 5)),
+        strict=True,
+    )
+    return (sum(keep) + sum(delete) + sum(add)) / 12
 
 
 def normalize(text: str) -> str:
@@ -132,28 +124,18 @@ def normalize(text: str) -> str:
     return _TOKENIZER(text.lower())
 
 
-@dataclass(frozen=True)
-class Sari:
+def sari(row: Row) -> dict[str, float]:
     """SARI: how well the generated document keeps, deletes and adds n-grams.
 
     Compares the edits from the patient file to the generated document with the
-    edits from the patient file to the reference. Scaled to 0-100.
-
-    Attributes
-    ----------
-    name : str
-        Name of the metric.
+    edits from the patient file to the reference. Scaled to 0-100. Generations
+    without a reference get no value.
     """
-
-    name: str = "sari"
-
-    def compute(self, row: Row) -> list[MetricResult]:
-        """Compute the metric for one generation, see ``SimpleMetric.compute``."""
-        if not row.get(REFERENCE_COLUMN):
-            return []
-        score = sari_sentence(
-            normalize(row[CONTEXT_COLUMN]),
-            normalize(row[RESPONSE_COLUMN]),
-            [normalize(row[REFERENCE_COLUMN])],
-        )
-        return [MetricResult("sari", "simple", 100 * score)]
+    if not row.get(REFERENCE_COLUMN):
+        return {}
+    score = sari_sentence(
+        normalize(row[CONTEXT_COLUMN]),
+        normalize(row[RESPONSE_COLUMN]),
+        normalize(row[REFERENCE_COLUMN]),
+    )
+    return {"sari": 100 * score}
