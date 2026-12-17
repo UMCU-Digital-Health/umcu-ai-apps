@@ -16,10 +16,12 @@ classifiers = [
 dependencies = [
     "dash>=4.4.1",
     "dash-bootstrap-components>=2.0.4",
+    "mlflow>=3.18.0",
     "pymssql>=2.4.3",
     "python-dotenv>=1.2.4",
     "rich>=15.0.0",
     "sqlalchemy>=2.0.52",
+    "streamlit>=1.68.0",
     "umcu-ai-utils[dash]>=0.3.0",
 ]
 

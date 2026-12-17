@@ -9,6 +9,7 @@ rsconnect-python
 !data/processed/mock_data/*.parquet
 *.pickle
 *.csv
+!data/processed/mock_data/*.csv
 *.db
 
 # Byte-compiled / optimized / DLL files
