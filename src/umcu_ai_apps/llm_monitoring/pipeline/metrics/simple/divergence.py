@@ -37,10 +37,11 @@ def js_divergence(summary: str, reference: str) -> float:
     vocabulary = list(summary_counts)
     p = [summary_counts[word] for word in vocabulary]
     q = [reference_counts[word] for word in vocabulary]
-    if sum(q) == 0:
+    p_total, q_total = sum(p), sum(q)
+    if q_total == 0:
         return nan
-    p = [count / sum(p) for count in p]
-    q = [count / sum(q) for count in q]
+    p = [count / p_total for count in p]
+    q = [count / q_total for count in q]
     m = [(pi + qi) / 2 for pi, qi in zip(p, q, strict=True)]
     return (_kl_divergence(p, m) + _kl_divergence(q, m)) / 2
 

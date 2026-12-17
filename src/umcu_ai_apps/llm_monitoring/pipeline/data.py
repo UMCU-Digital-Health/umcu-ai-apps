@@ -25,14 +25,14 @@ Optional columns, which may be absent or contain missing values
 - ``department``: department the generation belongs to.
 """
 
-REQUIRED_COLUMNS = ["generation_id", "context", "response"]
-OPTIONAL_COLUMNS = ["reference", "department"]
-
 GENERATION_ID_COLUMN = "generation_id"
 CONTEXT_COLUMN = "context"
 RESPONSE_COLUMN = "response"
 REFERENCE_COLUMN = "reference"
 DEPARTMENT_COLUMN = "department"
+
+REQUIRED_COLUMNS = [GENERATION_ID_COLUMN, CONTEXT_COLUMN, RESPONSE_COLUMN]
+OPTIONAL_COLUMNS = [REFERENCE_COLUMN, DEPARTMENT_COLUMN]
 
 REFERENCE_DESCRIPTION = "Ontslagbrief"
 
@@ -132,10 +132,10 @@ def _validate(data: ExportData) -> None:
         raise ValueError(
             f"Export data has missing values in required columns {REQUIRED_COLUMNS}."
         )
-    for column in ["context", "response"]:
+    for column in [CONTEXT_COLUMN, RESPONSE_COLUMN]:
         if data[column].astype(str).str.strip().eq("").any():
             raise ValueError(f"Export data has empty texts in column {column!r}.")
-    ids = data["generation_id"]
+    ids = data[GENERATION_ID_COLUMN]
     duplicates = ids[ids.duplicated()].unique().tolist()
     if duplicates:
         raise ValueError(f"Export data has duplicate generation ids: {duplicates}.")
