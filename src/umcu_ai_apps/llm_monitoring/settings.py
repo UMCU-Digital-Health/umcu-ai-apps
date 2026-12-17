@@ -1,14 +1,14 @@
 """Configuration of the LLM monitoring app, read from the environment and ``.env``.
 
 Environment variables take precedence over ``.env``. The database configuration is
-not here, because ``umcu_ai_utils`` reads it itself.
+not here, because ``umcu_ai_utils`` reads it itself. Every field has the full variable
+name as alias, so validation errors name the variable to set rather than the field.
 """
 
 from pydantic import Field, HttpUrl, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# Every field gets the full variable name as alias, so validation errors name the
-# variable to set in .env rather than the Python field.
+# Empty values count as missing, so leaving the Azure variables empty skips the judges.
 _CONFIG = SettingsConfigDict(env_file=".env", extra="ignore", env_ignore_empty=True)
 
 

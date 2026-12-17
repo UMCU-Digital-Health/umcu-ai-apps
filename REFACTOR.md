@@ -13,6 +13,7 @@ to carry out the whole plan, so Phase 6 is done and step 1.6 is skipped.
 |---|---|---|---|---|---|---|
 | 0 Baseline | done | 2,184 | 28 | 7 | 796 | 68 passed |
 | 1 Bugs | done | 2,198 | 28 | 7 | 861 | 76 passed |
+| 2 Cleanups | done | 2,178 | 27 | 6 | 861 | 76 passed |
 
 The Phase 0 snapshot is a script outside the repository. It runs the real
 `run_pipeline` on the mock export, with a fake judge LLM and a SQLite database and

@@ -89,13 +89,7 @@ def _read_generated(path: Path) -> pd.DataFrame:
     if failed.any():
         logger.warning(f"Skipping {failed.sum()} failed generations.")
     generated = generated[~failed]
-    return pd.DataFrame(
-        {
-            "enc_id": generated["enc_id"],
-            "department": generated["department"],
-            "response": generated["generated_doc"].map(_format_sections),
-        }
-    )
+    return generated.assign(response=generated["generated_doc"].map(_format_sections))
 
 
 def _read_dossiers(path: Path) -> pd.DataFrame:

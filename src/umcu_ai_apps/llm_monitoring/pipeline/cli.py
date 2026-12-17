@@ -5,6 +5,7 @@ from pathlib import Path
 
 import mlflow
 import mlflow.openai
+from dotenv import load_dotenv
 from sqlalchemy.engine import make_url
 
 from umcu_ai_apps.config import configure_logging
@@ -85,6 +86,8 @@ def main() -> None:
         help="LLM model that generated the evaluated responses (not the judge model).",
     )
     args = parser.parse_args()
+    # umcu_ai_utils reads the database settings from the environment, not from .env.
+    load_dotenv(".env")
 
     mlflow_settings = MLflowSettings()
     mlflow.set_tracking_uri(mlflow_settings.tracking_uri)

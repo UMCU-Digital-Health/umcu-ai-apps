@@ -11,7 +11,7 @@ Email: datascience@umcutrecht.nl
 | App | Description | Entry point |
 |---|---|---|
 | **LLM Evaluatie Applicatie** | Dash app in which clinicians evaluate LLM-generated text against the context that was sent to the model: they annotate missing information, errors, trivial information and wording issues, and give a usability score (1–5). | `src/umcu_ai_apps/llm_evaluation/app.py` |
-| **LLM Monitoring** (in development) | Pipeline that computes simple and LLM-as-a-judge metrics on an export and writes them to MLflow and a database, plus a monitoring dashboard that reports metrics and trends. | `src/umcu_ai_apps/llm_monitoring/pipeline/cli.py` |
+| **LLM Monitoring** (in development) | Pipeline that computes simple and LLM-as-a-judge metrics on an export and writes them to MLflow and a database. A dashboard that reports metrics and trends is planned. | `src/umcu_ai_apps/llm_monitoring/pipeline/cli.py` |
 
 ## Documentation
 

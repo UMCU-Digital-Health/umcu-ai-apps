@@ -4,8 +4,6 @@ Each client satisfies the ``LLMClient`` protocol. To support another provider, a
 a class with a ``complete`` method and select it in ``get_llm_client``.
 """
 
-import logging
-
 from openai import AsyncAzureOpenAI
 from openai.types.chat import ChatCompletionMessageParam
 from pydantic import ValidationError
@@ -15,8 +13,6 @@ from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import (
     LLMClient,
 )
 from umcu_ai_apps.llm_monitoring.settings import AzureOpenAISettings
-
-logger = logging.getLogger(__name__)
 
 # A judge run makes many calls, so transient rate limits should be retried
 # rather than failing the whole metric.
@@ -115,7 +111,6 @@ def get_llm_client() -> LLMClient | None:
         # Not configuring a provider at all is a valid choice to run only the
         # simple metrics; a partial configuration is a mistake.
         if _all_fields_missing(error):
-            logger.warning("No Azure OpenAI configuration found.")
             return None
         raise
     return AzureOpenAIClient.from_settings(settings)

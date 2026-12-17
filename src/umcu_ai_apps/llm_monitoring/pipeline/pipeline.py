@@ -106,10 +106,6 @@ def run_pipeline(
     data = load_export(export)
     rows: list[Row] = data.astype(object).where(data.notna(), None).to_dict("records")
 
-    judge_metrics: list[JudgeMetric] = [] if llm is None else JUDGE_METRICS
-    if llm is None:
-        logger.warning("No LLM client configured, skipping judge metrics.")
-
     # The whole computation runs inside the MLflow run so that the autologged
     # traces of judge metrics are linked to the same run as the metric values.
     with mlflow.start_run(
@@ -119,7 +115,11 @@ def run_pipeline(
         for row in rows:
             for metric in SIMPLE_METRICS:
                 results += _run_metric(metric, row)
-        if llm is not None:
+        judge_metrics: list[JudgeMetric] = []
+        if llm is None:
+            logger.warning("No LLM client configured, skipping judge metrics.")
+        else:
+            judge_metrics = JUDGE_METRICS
             results += asyncio.run(_run_judges(rows, judge_metrics, llm))
 
         write_to_mlflow(results, judge_metrics)

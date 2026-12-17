@@ -26,6 +26,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Implemented `write_to_mlflow` for the llm_monitoring pipeline: per metric the mean over all generations is logged as `<metric>_mean`, all values as the table `metric_results.json`, and the prompt template and settings of each judge metric under `judges/<metric>/`
 - The llm_monitoring MLflow artifacts and traces are stored in the folder `mlruns` next to the SQLite tracking database instead of `./mlruns` in the working directory (the repository); the pipeline stops if the experiment already exists with another artifact folder, and the MLflow writer test no longer writes to `./mlruns`
 
+### Changed
+- llm_monitoring: the pipeline loads `.env` once, from the working directory, for the database settings too; before, those were looked up from the package folder upwards
+
+### Removed
+- Removed the empty llm_monitoring `dashboard` package; the dashboard is planned
+
 ### Fixed
 - llm_monitoring: empty `AZURE_OPENAI_*` variables skip the judge metrics, as `.env_example` describes, instead of stopping the pipeline
 - llm_monitoring: ROUGE no longer drops words that contain a placeholder name, such as "ziekenhuisopname"; only placeholder tokens such as `[PERSOON-1]` are dropped, which changes ROUGE values slightly
