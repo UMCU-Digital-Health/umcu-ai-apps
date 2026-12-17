@@ -9,8 +9,8 @@ pd = pytest.importorskip("pandas", reason="needs the llm-monitoring extra")
 from umcu_ai_apps.llm_monitoring.pipeline.data import (  # noqa: E402
     OPTIONAL_COLUMNS,
     REQUIRED_COLUMNS,
-    DischargeLetterFiles,
     ExportInfo,
+    GeneratedDocumentFiles,
     load_export,
 )
 
@@ -33,13 +33,15 @@ def _write_export(
         columns=["enc_id", "department", "generated_doc", "success_indicator"],
     ).to_parquet(generated_path)
     return ExportInfo(
-        DischargeLetterFiles(dossier_path, generated_path), project="test", model="test"
+        GeneratedDocumentFiles(dossier_path, generated_path),
+        project="test",
+        model="test",
     )
 
 
 def test_load_mock_export() -> None:
     export = ExportInfo(
-        DischargeLetterFiles(
+        GeneratedDocumentFiles(
             MOCK_DATA / "evaluation_data.parquet",
             MOCK_DATA / "bulk_generated_docs_gpt.parquet",
         ),

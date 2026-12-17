@@ -31,15 +31,16 @@ REFERENCE_DESCRIPTION = "Ontslagbrief"
 
 
 @dataclass
-class DischargeLetterFiles:
-    """Export files of the eval pipeline, for a batch run.
+class GeneratedDocumentFiles:
+    """Export files of documents generated from patient records, for a batch run.
 
     Attributes
     ----------
     dossier_path : Path
-        Parquet file with the patient record notes, including the reference letter.
+        Parquet file with the patient record notes, including the reference
+        document.
     generated_path : Path
-        Parquet file with the generated letters.
+        Parquet file with the generated documents.
     """
 
     dossier_path: Path
@@ -52,7 +53,7 @@ class ExportInfo:
 
     Attributes
     ----------
-    source : DischargeLetterFiles | ExportData
+    source : GeneratedDocumentFiles | ExportData
         Where the data comes from: export files on disk, or data that is already
         in memory, e.g. a single generation as a one-row DataFrame.
     project : str
@@ -61,17 +62,19 @@ class ExportInfo:
         LLM model that generated the evaluated responses (not the judge model).
     """
 
-    source: DischargeLetterFiles | ExportData
+    source: GeneratedDocumentFiles | ExportData
     project: str
     model: str
 
 
 def _format_sections(generated_doc: str) -> str:
+    """Join the JSON sections of a generated document into one text."""
     sections: dict[str, str] = json.loads(generated_doc)
     return "\n\n".join(f"{title}:\n{text}" for title, text in sections.items())
 
 
 def _read_generated(path: Path) -> pd.DataFrame:
+    """Read the generated documents, without the failed generations."""
     generated = pd.read_parquet(
         path, columns=["enc_id", "department", "generated_doc", "success_indicator"]
     )
@@ -89,6 +92,7 @@ def _read_generated(path: Path) -> pd.DataFrame:
 
 
 def _read_dossiers(path: Path) -> pd.DataFrame:
+    """Read the record notes into one context and reference per encounter."""
     notes = pd.read_parquet(path, columns=["enc_id", "date", "description", "content"])
     is_reference = notes["description"] == REFERENCE_DESCRIPTION
     reference = notes[is_reference].set_index("enc_id")["content"].rename("reference")
@@ -111,6 +115,7 @@ def _read_dossiers(path: Path) -> pd.DataFrame:
 
 
 def _validate(data: ExportData) -> None:
+    """Raise a ValueError if the data does not meet the ``ExportData`` contract."""
     missing = [column for column in REQUIRED_COLUMNS if column not in data]
     if missing:
         raise ValueError(f"Export data is missing required columns: {missing}.")
@@ -132,8 +137,8 @@ def _validate(data: ExportData) -> None:
 def load_export(export: ExportInfo) -> ExportData:
     """Load the export data, from files or from memory.
 
-    Data in memory is used as given. For discharge letter files, see
-    ``load_discharge_letter_files``. Both are validated the same way.
+    Data in memory is used as given. For export files, see
+    ``load_generated_document_files``. Both are validated the same way.
 
     Parameters
     ----------
@@ -152,25 +157,26 @@ def load_export(export: ExportInfo) -> ExportData:
         values, ``context`` or ``response`` has empty texts, or a ``generation_id``
         occurs more than once.
     """
-    if isinstance(export.source, DischargeLetterFiles):
-        data = load_discharge_letter_files(export.source)
+    if isinstance(export.source, GeneratedDocumentFiles):
+        data = load_generated_document_files(export.source)
     else:
         data = export.source
     _validate(data)
     return data
 
 
-def load_discharge_letter_files(files: DischargeLetterFiles) -> ExportData:
-    """Load export files of the eval pipeline into one row per generated letter.
+def load_generated_document_files(files: GeneratedDocumentFiles) -> ExportData:
+    """Load export files into one row per generated document.
 
-    The admission id becomes ``generation_id``, the patient record ``context``
-    and the discharge letter (``Ontslagbrief``) in the record ``reference``.
-    Failed generations and admissions without a patient record are skipped with
-    a warning. Admissions without a discharge letter get a missing ``reference``.
+    The encounter id becomes ``generation_id``, the patient record ``context``
+    and the note with description ``REFERENCE_DESCRIPTION`` in the record
+    ``reference``. Failed generations and encounters without a patient record are
+    skipped with a warning. Encounters without a reference note get a missing
+    ``reference``.
 
     Parameters
     ----------
-    files : DischargeLetterFiles
+    files : GeneratedDocumentFiles
         The export files to load.
 
     Returns
@@ -181,8 +187,8 @@ def load_discharge_letter_files(files: DischargeLetterFiles) -> ExportData:
     Raises
     ------
     pandas.errors.MergeError
-        If an admission occurs more than once in the generated letters or has more
-        than one reference letter.
+        If an encounter occurs more than once in the generated documents or has
+        more than one reference note.
     """
     generated = _read_generated(files.generated_path)
     dossiers = _read_dossiers(files.dossier_path)
@@ -190,10 +196,10 @@ def load_discharge_letter_files(files: DischargeLetterFiles) -> ExportData:
 
     skipped = len(generated) - len(data)
     if skipped:
-        logger.warning(f"Skipping {skipped} admissions without a patient record.")
+        logger.warning(f"Skipping {skipped} encounters without a patient record.")
     missing_reference = data["reference"].isna().sum()
     if missing_reference:
-        logger.warning(f"{missing_reference} admissions have no reference letter.")
+        logger.warning(f"{missing_reference} encounters have no reference note.")
     logger.info(f"Loaded {len(data)} generations from the export.")
     data = data.rename(columns={"enc_id": "generation_id"})
     return data[REQUIRED_COLUMNS + OPTIONAL_COLUMNS].reset_index(drop=True)
