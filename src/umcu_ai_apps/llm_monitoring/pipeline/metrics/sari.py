@@ -78,59 +78,21 @@ def sari_ngram(
     )
 
 
-def sari_sentence(source: str, candidate: str, reference: str) -> float:
-    """Compute SARI for one generated text, on 1- to 4-grams.
-
-    Parameters
-    ----------
-    source : str
-        The normalised source text.
-    candidate : str
-        The normalised generated text.
-    reference : str
-        The normalised reference.
-
-    Returns
-    -------
-    float
-        The SARI score, between 0 and 1.
-    """
-    tokens = [text.split(" ") for text in (source, candidate, reference)]
-    keep, delete, add = zip(
-        *(sari_ngram(*(ngrams(t, n) for t in tokens)) for n in range(1, 5)),
-        strict=True,
-    )
-    return (sum(keep) + sum(delete) + sum(add)) / 12
-
-
-def normalize(text: str) -> str:
-    """Lowercase and tokenize a text with the sacreBLEU 13a tokenizer.
-
-    Parameters
-    ----------
-    text : str
-        The text to normalise.
-
-    Returns
-    -------
-    str
-        The tokens, joined by spaces.
-    """
-    return _TOKENIZER(text.lower())
-
-
 def sari(generation: Generation) -> dict[str, float]:
     """SARI: how well the generated document keeps, deletes and adds n-grams.
 
     Compares the edits from the patient file to the generated document with the
-    edits from the patient file to the reference. Scaled to 0-100. Generations
-    without a reference get no value.
+    edits from the patient file to the reference, on 1- to 4-grams of the texts,
+    lowercased and tokenized with the sacreBLEU 13a tokenizer. Scaled to 0-100.
+    Generations without a reference get no value.
     """
     if not generation.reference:
         return {}
-    score = sari_sentence(
-        normalize(generation.context),
-        normalize(generation.response),
-        normalize(generation.reference),
+    texts = (generation.context, generation.response, generation.reference)
+    tokens = [_TOKENIZER(text.lower()).split(" ") for text in texts]
+    keep, delete, add = zip(
+        *(sari_ngram(*(ngrams(t, n) for t in tokens)) for n in range(1, 5)),
+        strict=True,
     )
+    score = (sum(keep) + sum(delete) + sum(add)) / 12
     return {"sari": 100 * score}

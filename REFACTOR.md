@@ -18,6 +18,7 @@ to carry out the whole plan, so Phase 6 is done and step 1.6 is skipped.
 | 4 Simple metrics as functions | done | 1,856 | 19 | 4 | 812 | 76 passed |
 | 5 Typed `Generation` | done | 1,896 | 19 | 4 | 828 | 77 passed |
 | 6 One NLP stack | done | 1,863 | 19 | 4 | 828 | 77 passed |
+| 7 Independent review | done | 1,825 | 19 | 4 | 822 | 77 passed |
 
 The Phase 0 snapshot is a script outside the repository. It runs the real
 `run_pipeline` on the mock export, with a fake judge LLM and a SQLite database and
@@ -75,6 +76,18 @@ Phase 6 notes:
   `self_bleu` and `readability` move most. spaCy treats a section header such as
   "Reden van opname:" as its own sentence, where NLTK merged it into the next one, and
   `uniformity` now uses spaCy's larger Dutch stopword list.
+
+Phase 7 notes (independent review of the whole branch against `13b1b5f`):
+
+- No regressions found. The snapshot diff against the baseline shows only the changes
+  listed above. The real CLI runs end-to-end on the mock export with the DEBUG
+  database, and empty Azure values in the environment or in `.env` skip the judges.
+- `normalize` and `sari_sentence` are folded into `sari`; the snapshot is identical.
+- The unparseable-answer test runs over all four judges, so the separate
+  medical-device test goes.
+- Kept after review: `SimpleMetric` as a dataclass (a bare function would save no lines,
+  and ty does not know `__name__` on a `Callable`), `Generation`, and
+  `AzureOpenAIClient.from_settings`.
 
 Result: the package went from 2,184 to 1,863 lines (−15 %), and from 28 modules in 7
 packages to 19 modules in 4 packages, with 2 dependencies fewer. The five confirmed

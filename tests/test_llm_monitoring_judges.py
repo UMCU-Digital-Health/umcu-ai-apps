@@ -4,6 +4,7 @@ import json
 import pytest
 
 from umcu_ai_apps.llm_monitoring.pipeline.data import Generation
+from umcu_ai_apps.llm_monitoring.pipeline.metrics import JUDGE_METRICS
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.judges import (
     COMPLETENESS,
     FAITHFULNESS,
@@ -72,7 +73,7 @@ def test_compute_per_generation(metric: JudgeMetric) -> None:
     assert '{\n  "justification": "...",\n  "score": 0.00\n}' in llm.prompts[0]
 
 
-@pytest.mark.parametrize("metric", JUDGES, ids=lambda m: m.name)
+@pytest.mark.parametrize("metric", JUDGE_METRICS, ids=lambda m: m.name)
 def test_compute_raises_on_unparseable_answer(metric: JudgeMetric) -> None:
     with pytest.raises(ValueError, match=metric.name):
         asyncio.run(metric.compute(GENERATION, FakeLLM("garbage")))
@@ -101,10 +102,3 @@ def test_medical_device_check_counts_decision_support() -> None:
     assert asyncio.run(MEDICAL_DEVICE_CHECK.compute(GENERATION, llm)) == 2.0
     assert "context 1" in llm.prompts[0] and "response 1" in llm.prompts[0]
     assert '{"statements": [{"statement": "<the statement' in llm.prompts[0]
-
-
-def test_medical_device_check_raises_on_unparseable_answer() -> None:
-    with pytest.raises(ValueError, match="medical_device_check"):
-        asyncio.run(
-            MEDICAL_DEVICE_CHECK.compute(GENERATION, FakeLLM(judge_answer(0.5)))
-        )
