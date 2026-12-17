@@ -11,6 +11,7 @@ Email: datascience@umcutrecht.nl
 | App | Description | Entry point |
 |---|---|---|
 | **LLM Evaluatie Applicatie** | Dash app in which clinicians evaluate LLM-generated text against the context that was sent to the model: they annotate missing information, errors, trivial information and wording issues, and give a usability score (1–5). | `src/umcu_ai_apps/llm_evaluation/app.py` |
+| **LLM Monitoring** (in development) | Pipeline that computes simple and LLM-as-a-judge metrics on an export and writes them to MLflow and a database, plus a monitoring dashboard that reports metrics and trends. | `src/umcu_ai_apps/llm_monitoring/pipeline/cli.py` |
 
 ## Documentation
 
@@ -41,6 +42,20 @@ Set `DB_ENVIRONMENT` in `.env`:
 
 - `DEBUG`: local SQLite database (`./sql_app.db`), no further configuration needed
 - `ACC` / `PROD`: MS SQL Server, fill in the `DB_*` variables for that environment
+
+The LLM monitoring app needs the optional `llm-monitoring` extra (MLflow and OpenAI).
+A plain `uv sync` removes it again, so sync with the extra:
+
+```bash
+uv sync --extra llm-monitoring
+```
+
+and set `MLFLOW_TRACKING_URI` and `MLFLOW_EXPERIMENT_NAME` in `.env`. MLflow stores its
+data in a SQLite file, e.g. `sqlite:////abs/path/mlflow.db`. View the results with:
+
+```bash
+uv run mlflow ui --backend-store-uri sqlite:////abs/path/mlflow.db
+```
 
 ## Quick start (local)
 

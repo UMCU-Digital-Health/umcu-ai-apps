@@ -27,6 +27,13 @@ dependencies = [
 prep_llm_eval = "umcu_ai_apps.llm_evaluation.cli:prep_llm_eval"
 add_eval_user = "umcu_ai_apps.llm_evaluation.cli:add_eval_user"
 llm_eval_dash = "umcu_ai_apps.llm_evaluation.app:main"
+llm_monitoring_pipeline = "umcu_ai_apps.llm_monitoring.pipeline.cli:main"
+
+[project.optional-dependencies]
+llm-monitoring = [
+    "mlflow>=3.18.0",
+    "openai>=3.62.2",
+]
 
 [dependency-groups]
 dev = [
