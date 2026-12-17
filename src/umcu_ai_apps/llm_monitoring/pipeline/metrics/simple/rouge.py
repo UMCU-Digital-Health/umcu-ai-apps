@@ -55,11 +55,10 @@ class Rouge:
         scores = _ROUGE.evaluate(
             [lemmatize(row[RESPONSE_COLUMN])], [[lemmatize(row[REFERENCE_COLUMN])]]
         )
-        values = {
-            result_name: scores[rouge_name]["f"]
+        return [
+            MetricResult(result_name, "simple", scores[rouge_name]["f"])
             for rouge_name, result_name in _ROUGE_RESULT_NAMES.items()
-        }
-        return [MetricResult(name, "simple", value) for name, value in values.items()]
+        ]
 
 
 @dataclass(frozen=True)
@@ -84,14 +83,13 @@ class Redundancy:
         # "ë"; lowercasing with rouge-metric keeps Dutch words intact.
         sentences = [s.lower() for s in split_sentences(row[RESPONSE_COLUMN])]
         names = {"rouge-1": "1", "rouge-2": "2", "rouge-l": "l"}
-        pair_scores: dict[str, list[float]] = {name: [] for name in names}
-        for first, second in combinations(sentences, 2):
-            scores = _REDUNDANCY_ROUGE.evaluate([first], [[second]])
-            for name in names:
-                pair_scores[name].append(scores[name]["f"])
+        pair_scores = [
+            _REDUNDANCY_ROUGE.evaluate([first], [[second]])
+            for first, second in combinations(sentences, 2)
+        ]
         values = {
-            f"redundancy_rouge_{suffix}": mean(pair_scores[name])
-            if pair_scores[name]
+            f"redundancy_rouge_{suffix}": mean(s[name]["f"] for s in pair_scores)
+            if pair_scores
             else 0.0
             for name, suffix in names.items()
         }

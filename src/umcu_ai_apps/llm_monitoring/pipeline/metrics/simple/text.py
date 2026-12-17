@@ -113,15 +113,13 @@ def lemmatize(text: str) -> str:
     str
         The remaining lemmas, joined by spaces.
     """
-    lemmas = [
+    return " ".join(
         token.lemma_
         for token in parse(text)
-        if not token.is_stop and not token.is_punct and not token.is_space
-    ]
-    return " ".join(
-        lemma
-        for lemma in lemmas
-        if not any(part in lemma.lower() for part in PLACEHOLDER_PARTS)
+        if not token.is_stop
+        and not token.is_punct
+        and not token.is_space
+        and not any(part in token.lemma_.lower() for part in PLACEHOLDER_PARTS)
     )
 
 

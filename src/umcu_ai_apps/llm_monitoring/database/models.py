@@ -15,8 +15,6 @@ from sqlalchemy.orm import (
 class Base(DeclarativeBase, MappedAsDataclass):
     """Base class for all models."""
 
-    pass
-
 
 class MonitoringRun(Base):
     """Table that stores one run of the monitoring pipeline.
