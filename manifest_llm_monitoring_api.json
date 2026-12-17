@@ -1,0 +1,206 @@
+{
+  "version": 1,
+  "locale": "C.UTF-8",
+  "metadata": {
+    "appmode": "python-fastapi",
+    "entrypoint": "umcu_ai_apps.llm_monitoring.pipeline.api:app"
+  },
+  "python": {
+    "version": "3.14.6",
+    "package_manager": {
+      "name": "pip",
+      "version": "26.3.1",
+      "package_file": "requirements.txt"
+    }
+  },
+  "environment": {
+    "python": {
+      "requires": ">=3.12"
+    }
+  },
+  "files": {
+    "requirements.txt": {
+      "checksum": "728d1944c35bb67a9b2f808c952b68e7"
+    },
+    ".env_example": {
+      "checksum": "fc90aee4a363b033ea5f47a6e852ede6"
+    },
+    ".gitignore": {
+      "checksum": "c104b4287ca42885c42bc45015d2a4a7"
+    },
+    "AGENTS.md": {
+      "checksum": "cf4b90d7656b707cbafffca2395ea870"
+    },
+    "CHANGELOG.md": {
+      "checksum": "f92d822a6dc5f6a11bf7bffc4ae86d27"
+    },
+    "README.md": {
+      "checksum": "eb89bd142e59c80c4e8885839e0b6860"
+    },
+    "config/logging.plain.toml": {
+      "checksum": "1e2bf8d9667d4ff203d0ef220854429c"
+    },
+    "config/logging.rich.toml": {
+      "checksum": "072610fbdbc892960b89ad364cae64db"
+    },
+    "data/processed/.gitkeep": {
+      "checksum": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "data/processed/mock_data/bulk_generated_docs_gpt.parquet": {
+      "checksum": "4f0f3aaba891cb5c0bfb04fcd4abf1b4"
+    },
+    "data/processed/mock_data/evaluation_data.parquet": {
+      "checksum": "fde081d10cb3c23a4cee3c50aa14cd31"
+    },
+    "data/processed/mock_data/mock_data_toelichting.md": {
+      "checksum": "df1ebbc4ffd897916b015bd0552599db"
+    },
+    "data/raw/.gitkeep": {
+      "checksum": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "deploy.sh": {
+      "checksum": "be3f8c465e55da20ae630f912828d937"
+    },
+    "mkdocs.yml": {
+      "checksum": "46408e9fe86e0c86362e530237febc1c"
+    },
+    "pyproject.toml": {
+      "checksum": "fa57541e514c82d958baf209fd874037"
+    },
+    "src/umcu_ai_apps/__init__.py": {
+      "checksum": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "src/umcu_ai_apps/config.py": {
+      "checksum": "f7cbf8b37b1a57f9769ea316dc336d38"
+    },
+    "src/umcu_ai_apps/llm_evaluation/__init__.py": {
+      "checksum": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "src/umcu_ai_apps/llm_evaluation/app.py": {
+      "checksum": "ccda0602273a179f61c887ec4aab3bc5"
+    },
+    "src/umcu_ai_apps/llm_evaluation/cli.py": {
+      "checksum": "dc6f8a78b6bcd5e7b0e6e1033f25786c"
+    },
+    "src/umcu_ai_apps/llm_evaluation/dashboard/__init__.py": {
+      "checksum": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "src/umcu_ai_apps/llm_evaluation/dashboard/callbacks.js": {
+      "checksum": "42bfda3af708e679a94c3a604e015fc4"
+    },
+    "src/umcu_ai_apps/llm_evaluation/dashboard/dataclasses.py": {
+      "checksum": "0c3253126a4d8aa1332bd1d41130337e"
+    },
+    "src/umcu_ai_apps/llm_evaluation/dashboard/helper.py": {
+      "checksum": "3482217fbd0bef6d8b03cc0a2319d27f"
+    },
+    "src/umcu_ai_apps/llm_evaluation/dashboard/layout.py": {
+      "checksum": "8af24f121b0c1be5d7bb796122c8963c"
+    },
+    "src/umcu_ai_apps/llm_evaluation/database/__init__.py": {
+      "checksum": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "src/umcu_ai_apps/llm_evaluation/database/helper.py": {
+      "checksum": "7504a7ff295f2165c656c5d18525a886"
+    },
+    "src/umcu_ai_apps/llm_evaluation/database/models.py": {
+      "checksum": "39f463acb4286bd905b3ab7da2259727"
+    },
+    "src/umcu_ai_apps/llm_monitoring/__init__.py": {
+      "checksum": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "src/umcu_ai_apps/llm_monitoring/dashboard/__init__.py": {
+      "checksum": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "src/umcu_ai_apps/llm_monitoring/database/__init__.py": {
+      "checksum": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "src/umcu_ai_apps/llm_monitoring/database/connection.py": {
+      "checksum": "456396ce6f4aa176689585c37a17a82d"
+    },
+    "src/umcu_ai_apps/llm_monitoring/database/models.py": {
+      "checksum": "02af674fa85df12c8a849cae1afda269"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/__init__.py": {
+      "checksum": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/api.py": {
+      "checksum": "8092103b0ddeb5b87eb89df2805cd565"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/cli.py": {
+      "checksum": "8bb67cb8ab3aba70b460176c16c338a0"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/data.py": {
+      "checksum": "23833cb79406dabad8a1e8de19afe366"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/llm_client.py": {
+      "checksum": "d2f8fac8356ef79ee385bccacfd2a0f8"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/metrics/__init__.py": {
+      "checksum": "81cb2081a94bdc7684ade22f5ed4d0ee"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/metrics/judge/__init__.py": {
+      "checksum": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/metrics/judge/completeness.py": {
+      "checksum": "51578e68188e2385d102a9297864204d"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/metrics/judge/faithfulness.py": {
+      "checksum": "8da934809a3cb9a4acd2a2dac7f7015b"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/metrics/judge/medical_device.py": {
+      "checksum": "81cc135bb91b8c08079726b0453bdb5c"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/metrics/judge/relevance.py": {
+      "checksum": "9f1552e4e5cd4060e6e75c9ca7bd3aee"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/metrics/judge/scoring.py": {
+      "checksum": "720b29bab42b4ff16825dd17ce5891dd"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/metrics/protocols.py": {
+      "checksum": "2ed456500f4c649810a33cd0b7824bc4"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/metrics/simple/__init__.py": {
+      "checksum": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/metrics/simple/bleu.py": {
+      "checksum": "7b861b66d2680e8666990c57dac3faa5"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/metrics/simple/document.py": {
+      "checksum": "fbe3720a35d23bb4983f6f44f92cb4b0"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/metrics/simple/readability.py": {
+      "checksum": "d2662e0c238342a86a82cf5cbfb15f82"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/metrics/simple/rouge.py": {
+      "checksum": "63c00988fbdb4a631263eef83fbe2078"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/metrics/simple/sari.py": {
+      "checksum": "e8ffdc608973fcea7cbe9a330464afca"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/metrics/simple/source.py": {
+      "checksum": "435c3120287873296602b6def4e26a5d"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/metrics/simple/text.py": {
+      "checksum": "5b10ee3c72fcc2e527e873754f9ccd66"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/metrics/simple/translation.py": {
+      "checksum": "dac10d541152fd1994545bef928e8307"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/pipeline.py": {
+      "checksum": "847c36d9326d1870415f4e446ec22ee9"
+    },
+    "src/umcu_ai_apps/llm_monitoring/pipeline/writers.py": {
+      "checksum": "4517f98c375b8ba1360e06323f8828c7"
+    },
+    "src/umcu_ai_apps/llm_monitoring/settings.py": {
+      "checksum": "f73740abfda26fc70abb1fd19cb3b599"
+    },
+    "uv.lock": {
+      "checksum": "e231c277912cd6962d29151644a04168"
+    },
+    "write_manifest.sh": {
+      "checksum": "6e9adf85099f2c200fd911333f0f5359"
+    }
+  }
+}

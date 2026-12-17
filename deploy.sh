@@ -54,6 +54,7 @@ if [[ $APP_ID == '' ]]; then
     echo "New deployment selected. Not using stored APP_ID in .env."
     rsconnect deploy manifest manifest.json \
         --server https://rsc.ds.umcutrecht.nl/ \
+        -i \
         --new \
         --api-key "$PERSONAL_API_KEY" \
         --title "$APP_NAME"
