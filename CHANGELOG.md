@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - llm_monitoring: the simple metrics are functions that return their values by result name, registered as `SimpleMetric(name, function)` and grouped in `reference.py`, `source.py`, `sari.py` and `response.py` directly under `pipeline/metrics/`; `run_pipeline` builds every `MetricResult`, and `JudgeMetric.compute` returns the judged value
 
+- llm_monitoring: metrics receive a typed `Generation`, built by `to_generations`, instead of a dict per row; `Row` and the `*_COLUMN` constants are removed
+
 ### Removed
 - Removed the empty llm_monitoring `dashboard` package; the dashboard is planned
 

@@ -16,6 +16,7 @@ to carry out the whole plan, so Phase 6 is done and step 1.6 is skipped.
 | 2 Cleanups | done | 2,178 | 27 | 6 | 861 | 76 passed |
 | 3 Judges as data | done | 2,016 | 22 | 5 | 841 | 76 passed |
 | 4 Simple metrics as functions | done | 1,856 | 19 | 4 | 812 | 76 passed |
+| 5 Typed `Generation` | done | 1,896 | 19 | 4 | 828 | 77 passed |
 
 The Phase 0 snapshot is a script outside the repository. It runs the real
 `run_pipeline` on the mock export, with a fake judge LLM and a SQLite database and
@@ -45,6 +46,14 @@ Phases 2–4 notes:
   That way the pipeline builds every `MetricResult` in one helper from Phase 4 on.
 - SARI with a single reference keeps the original order of the float sums, so its
   values stay identical to the last bit.
+
+Phase 5 notes:
+
+- The snapshot is identical.
+- The phase adds 40 lines rather than the estimated ±0: the `Generation` dataclass
+  and `to_generations`, with their docstrings, outweigh the removed constants. In
+  return, ty checks every field access in the metrics, and missing values become
+  `None` in one place.
 
 ## Summary
 

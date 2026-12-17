@@ -7,22 +7,21 @@ import pytest
 from sqlalchemy.orm import sessionmaker
 
 from umcu_ai_apps.llm_monitoring.pipeline import pipeline
-from umcu_ai_apps.llm_monitoring.pipeline.data import ExportInfo
+from umcu_ai_apps.llm_monitoring.pipeline.data import ExportInfo, Generation
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import (
     GenerationSettings,
     JudgeMetric,
     LLMClient,
     MetricResult,
-    Row,
     SimpleMetric,
 )
 
 
-def fail(row: Row) -> dict[str, float]:
+def fail(generation: Generation) -> dict[str, float]:
     raise RuntimeError("broken metric")
 
 
-PARSE_TEXT = SimpleMetric("parse_text", lambda row: {"value": float(row["response"])})
+PARSE_TEXT = SimpleMetric("parse_text", lambda g: {"value": float(g.response)})
 FAILING = SimpleMetric("failing", fail)
 
 ECHO_JUDGE = JudgeMetric(

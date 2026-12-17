@@ -11,7 +11,9 @@ from umcu_ai_apps.llm_monitoring.pipeline.data import (  # noqa: E402
     REQUIRED_COLUMNS,
     ExportInfo,
     GeneratedDocumentFiles,
+    Generation,
     load_export,
+    to_generations,
 )
 
 MOCK_DATA = Path(__file__).parents[1] / "data" / "processed" / "mock_data"
@@ -181,3 +183,17 @@ def test_invalid_export_data_raises(
 
     with pytest.raises(ValueError, match=message):
         load_export(export)
+
+
+def test_to_generations_turns_missing_values_into_none() -> None:
+    data = pd.DataFrame(
+        [
+            {"generation_id": 1, "context": "c", "response": "r", "reference": "ref"},
+            {"generation_id": 2, "context": "c", "response": "r", "reference": None},
+        ]
+    )
+
+    assert to_generations(data) == [
+        Generation("1", context="c", response="r", reference="ref"),
+        Generation("2", context="c", response="r"),
+    ]

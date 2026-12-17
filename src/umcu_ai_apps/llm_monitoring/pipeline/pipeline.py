@@ -8,17 +8,16 @@ import mlflow
 from sqlalchemy.orm import sessionmaker
 
 from umcu_ai_apps.llm_monitoring.pipeline.data import (
-    DEPARTMENT_COLUMN,
-    GENERATION_ID_COLUMN,
     ExportInfo,
+    Generation,
     load_export,
+    to_generations,
 )
 from umcu_ai_apps.llm_monitoring.pipeline.metrics import JUDGE_METRICS, SIMPLE_METRICS
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import (
     JudgeMetric,
     LLMClient,
     MetricResult,
-    Row,
     SimpleMetric,
 )
 from umcu_ai_apps.llm_monitoring.pipeline.writers import (
@@ -34,54 +33,63 @@ MAX_CONCURRENT_JUDGE_CALLS = 10
 
 
 def _results(
-    values: dict[str, float], metric_type: Literal["simple", "llm_judge"], row: Row
+    values: dict[str, float],
+    metric_type: Literal["simple", "llm_judge"],
+    generation: Generation,
 ) -> list[MetricResult]:
     return [
         MetricResult(
             name,
             metric_type,
             value,
-            department=row.get(DEPARTMENT_COLUMN),
-            generation_id=str(row[GENERATION_ID_COLUMN]),
+            department=generation.department,
+            generation_id=generation.generation_id,
         )
         for name, value in values.items()
     ]
 
 
-def _log_failure(name: str, row: Row) -> None:
+def _log_failure(name: str, generation: Generation) -> None:
     # One broken metric should not prevent the other metrics from being reported.
     logger.exception(
-        f"Metric {name} failed on generation {row[GENERATION_ID_COLUMN]}, skipping it."
+        f"Metric {name} failed on generation {generation.generation_id}, skipping it."
     )
 
 
-def _run_metric(metric: SimpleMetric, row: Row) -> list[MetricResult]:
+def _run_metric(metric: SimpleMetric, generation: Generation) -> list[MetricResult]:
     try:
-        values = metric.compute(row)
+        values = metric.compute(generation)
     except Exception:
-        _log_failure(metric.name, row)
+        _log_failure(metric.name, generation)
         return []
-    return _results(values, "simple", row)
+    return _results(values, "simple", generation)
 
 
 async def _run_judge(
-    metric: JudgeMetric, row: Row, llm: LLMClient, limit: asyncio.Semaphore
+    metric: JudgeMetric,
+    generation: Generation,
+    llm: LLMClient,
+    limit: asyncio.Semaphore,
 ) -> list[MetricResult]:
     async with limit:
         try:
-            value = await metric.compute(row, llm)
+            value = await metric.compute(generation, llm)
         except Exception:
-            _log_failure(metric.name, row)
+            _log_failure(metric.name, generation)
             return []
-    return _results({metric.name: value}, "llm_judge", row)
+    return _results({metric.name: value}, "llm_judge", generation)
 
 
 async def _run_judges(
-    rows: list[Row], metrics: list[JudgeMetric], llm: LLMClient
+    generations: list[Generation], metrics: list[JudgeMetric], llm: LLMClient
 ) -> list[MetricResult]:
     limit = asyncio.Semaphore(MAX_CONCURRENT_JUDGE_CALLS)
     per_call = await asyncio.gather(
-        *(_run_judge(metric, row, llm, limit) for row in rows for metric in metrics)
+        *(
+            _run_judge(metric, generation, llm, limit)
+            for generation in generations
+            for metric in metrics
+        )
     )
     return [result for results in per_call for result in results]
 
@@ -93,7 +101,7 @@ def run_pipeline(
 ) -> None:
     """Compute all metrics on an export and write them to MLflow and the database.
 
-    Every metric scores every generation (row) of the export. The judge metrics
+    Every metric scores every generation of the export. The judge metrics
     run concurrently, after the simple metrics. Must not be called from a running
     event loop, as it starts its own for the judge metrics.
 
@@ -107,8 +115,7 @@ def run_pipeline(
         Connection to the LLM used by judge metrics. If None, judge metrics are
         skipped.
     """
-    data = load_export(export)
-    rows: list[Row] = data.astype(object).where(data.notna(), None).to_dict("records")
+    generations = to_generations(load_export(export))
 
     # The whole computation runs inside the MLflow run so that the autologged
     # traces of judge metrics are linked to the same run as the metric values.
@@ -116,15 +123,15 @@ def run_pipeline(
         tags={"project": export.project, "model": export.model}
     ) as run:
         results: list[MetricResult] = []
-        for row in rows:
+        for generation in generations:
             for metric in SIMPLE_METRICS:
-                results += _run_metric(metric, row)
+                results += _run_metric(metric, generation)
         judge_metrics: list[JudgeMetric] = []
         if llm is None:
             logger.warning("No LLM client configured, skipping judge metrics.")
         else:
             judge_metrics = JUDGE_METRICS
-            results += asyncio.run(_run_judges(rows, judge_metrics, llm))
+            results += asyncio.run(_run_judges(generations, judge_metrics, llm))
 
         write_to_mlflow(results, judge_metrics)
         write_to_database(results, export, run.info.run_id, session_factory)

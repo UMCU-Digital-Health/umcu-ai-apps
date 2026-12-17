@@ -19,20 +19,14 @@ Required columns, always present and filled (``REQUIRED_COLUMNS``):
 - ``response``: the generated text, not empty.
 
 Optional columns, which may be absent or contain missing values
-(``OPTIONAL_COLUMNS``), so metrics that use them must check for them:
+(``OPTIONAL_COLUMNS``); metrics see them as None in a ``Generation``:
 
 - ``reference``: a reference text written by a human to compare the response to.
 - ``department``: department the generation belongs to.
 """
 
-GENERATION_ID_COLUMN = "generation_id"
-CONTEXT_COLUMN = "context"
-RESPONSE_COLUMN = "response"
-REFERENCE_COLUMN = "reference"
-DEPARTMENT_COLUMN = "department"
-
-REQUIRED_COLUMNS = [GENERATION_ID_COLUMN, CONTEXT_COLUMN, RESPONSE_COLUMN]
-OPTIONAL_COLUMNS = [REFERENCE_COLUMN, DEPARTMENT_COLUMN]
+REQUIRED_COLUMNS = ["generation_id", "context", "response"]
+OPTIONAL_COLUMNS = ["reference", "department"]
 
 REFERENCE_DESCRIPTION = "Ontslagbrief"
 
@@ -72,6 +66,31 @@ class ExportInfo:
     source: GeneratedDocumentFiles | ExportData
     project: str
     model: str
+
+
+@dataclass(frozen=True)
+class Generation:
+    """One generation of the export, as the metrics see it.
+
+    Attributes
+    ----------
+    generation_id : str
+        Unique identifier of the generation.
+    context : str
+        The input the response was generated from.
+    response : str
+        The generated text.
+    reference : str | None
+        A reference text written by a human, or None if there is none.
+    department : str | None
+        Department the generation belongs to, or None if unknown.
+    """
+
+    generation_id: str
+    context: str
+    response: str
+    reference: str | None = None
+    department: str | None = None
 
 
 def _format_sections(generated_doc: str) -> str:
@@ -130,10 +149,10 @@ def _validate(data: ExportData) -> None:
         raise ValueError(
             f"Export data has missing values in required columns {REQUIRED_COLUMNS}."
         )
-    for column in [CONTEXT_COLUMN, RESPONSE_COLUMN]:
+    for column in ["context", "response"]:
         if data[column].astype(str).str.strip().eq("").any():
             raise ValueError(f"Export data has empty texts in column {column!r}.")
-    ids = data[GENERATION_ID_COLUMN]
+    ids = data["generation_id"]
     duplicates = ids[ids.duplicated()].unique().tolist()
     if duplicates:
         raise ValueError(f"Export data has duplicate generation ids: {duplicates}.")
@@ -168,6 +187,33 @@ def load_export(export: ExportInfo) -> ExportData:
         data = export.source
     _validate(data)
     return data
+
+
+def to_generations(data: ExportData) -> list[Generation]:
+    """Turn export data into one ``Generation`` per row.
+
+    Parameters
+    ----------
+    data : ExportData
+        The loaded export data.
+
+    Returns
+    -------
+    list[Generation]
+        The generations, in the order of the rows.
+    """
+    # pandas marks missing values as NaN; the metrics and the database expect None.
+    rows = data.astype(object).where(data.notna(), None).to_dict("records")
+    return [
+        Generation(
+            generation_id=str(row["generation_id"]),
+            context=row["context"],
+            response=row["response"],
+            reference=row.get("reference"),
+            department=row.get("department"),
+        )
+        for row in rows
+    ]
 
 
 def load_generated_document_files(files: GeneratedDocumentFiles) -> ExportData:

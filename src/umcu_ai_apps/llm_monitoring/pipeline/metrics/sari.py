@@ -7,12 +7,7 @@ from collections import Counter
 
 from sacrebleu.tokenizers.tokenizer_13a import Tokenizer13a
 
-from umcu_ai_apps.llm_monitoring.pipeline.data import (
-    CONTEXT_COLUMN,
-    REFERENCE_COLUMN,
-    RESPONSE_COLUMN,
-)
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import Row
+from umcu_ai_apps.llm_monitoring.pipeline.data import Generation
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.text import ngrams
 
 _TOKENIZER = Tokenizer13a()
@@ -124,18 +119,18 @@ def normalize(text: str) -> str:
     return _TOKENIZER(text.lower())
 
 
-def sari(row: Row) -> dict[str, float]:
+def sari(generation: Generation) -> dict[str, float]:
     """SARI: how well the generated document keeps, deletes and adds n-grams.
 
     Compares the edits from the patient file to the generated document with the
     edits from the patient file to the reference. Scaled to 0-100. Generations
     without a reference get no value.
     """
-    if not row.get(REFERENCE_COLUMN):
+    if not generation.reference:
         return {}
     score = sari_sentence(
-        normalize(row[CONTEXT_COLUMN]),
-        normalize(row[RESPONSE_COLUMN]),
-        normalize(row[REFERENCE_COLUMN]),
+        normalize(generation.context),
+        normalize(generation.response),
+        normalize(generation.reference),
     )
     return {"sari": 100 * score}

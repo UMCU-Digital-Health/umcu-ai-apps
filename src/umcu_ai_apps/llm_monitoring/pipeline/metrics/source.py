@@ -6,11 +6,7 @@ from collections.abc import Sequence
 
 from rake_nltk import Rake
 
-from umcu_ai_apps.llm_monitoring.pipeline.data import (
-    CONTEXT_COLUMN,
-    RESPONSE_COLUMN,
-)
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import Row
+from umcu_ai_apps.llm_monitoring.pipeline.data import Generation
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.text import (
     ensure_nltk_data,
     get_nlp,
@@ -66,7 +62,7 @@ def extractive_fragments(summary: Sequence[str], text: Sequence[str]) -> list[in
     return lengths
 
 
-def fragments(row: Row) -> dict[str, float]:
+def fragments(generation: Generation) -> dict[str, float]:
     """Extractiveness of the generated document (Grusky et al., 2018).
 
     Results: ``coverage``, the share of summary tokens that are part of a copied
@@ -74,8 +70,8 @@ def fragments(row: Row) -> dict[str, float]:
     ``compression``, the source length divided by the summary length.
     """
     tokenizer = get_nlp().tokenizer
-    summary = [token.text.lower() for token in tokenizer(row[RESPONSE_COLUMN])]
-    text = [token.text.lower() for token in tokenizer(row[CONTEXT_COLUMN])]
+    summary = [token.text.lower() for token in tokenizer(generation.response)]
+    text = [token.text.lower() for token in tokenizer(generation.context)]
     lengths = extractive_fragments(summary, text)
     return {
         "coverage": sum(lengths) / len(summary),
@@ -84,7 +80,7 @@ def fragments(row: Row) -> dict[str, float]:
     }
 
 
-def novel_ngrams(row: Row) -> dict[str, float]:
+def novel_ngrams(generation: Generation) -> dict[str, float]:
     """Percentage of distinct n-grams in the generated document not in the source.
 
     Degree of abstraction from Tang et al. (2023). Both texts are lowercased and
@@ -92,8 +88,8 @@ def novel_ngrams(row: Row) -> dict[str, float]:
     """
     # The notebook split on whitespace, so a word followed by punctuation
     # ("opname,") counted as novel even when the source contained it.
-    summary = split_words(row[RESPONSE_COLUMN].lower(), keep_punctuation=False)
-    source = split_words(row[CONTEXT_COLUMN].lower(), keep_punctuation=False)
+    summary = split_words(generation.response.lower(), keep_punctuation=False)
+    source = split_words(generation.context.lower(), keep_punctuation=False)
     scores: dict[str, float] = {}
     for n in (1, 2):
         summary_ngrams = set(ngrams(summary, n))
@@ -114,7 +110,7 @@ def _keywords(text: str) -> set[str]:
     return {word for word, _ in words.most_common(UNIFORMITY_TOP_N)}
 
 
-def uniformity(row: Row) -> dict[str, float]:
+def uniformity(generation: Generation) -> dict[str, float]:
     """How evenly the keywords of the generated document spread over the source.
 
     Normalised entropy of the decile positions in the source of the top keywords
@@ -122,8 +118,8 @@ def uniformity(row: Row) -> dict[str, float]:
     comes from the whole patient file, close to 0 means it comes from one part.
     Documents whose keywords do not occur in the source get no value.
     """
-    keywords = _keywords(row[RESPONSE_COLUMN])
-    source = split_words(row[CONTEXT_COLUMN].lower())
+    keywords = _keywords(generation.response)
+    source = split_words(generation.context.lower())
     deciles = [
         min(int(position / len(source) * 10), 9)
         for position, word in enumerate(source)

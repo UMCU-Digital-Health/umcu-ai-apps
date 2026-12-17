@@ -2,11 +2,9 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Literal, Protocol
+from typing import Literal, Protocol
 
-from umcu_ai_apps.llm_monitoring.pipeline.data import CONTEXT_COLUMN, RESPONSE_COLUMN
-
-type Row = dict[str, Any]
+from umcu_ai_apps.llm_monitoring.pipeline.data import Generation
 
 
 @dataclass
@@ -83,13 +81,13 @@ class SimpleMetric:
     ----------
     name : str
         Name of the metric, used in logs.
-    compute : Callable[[Row], dict[str, float]]
+    compute : Callable[[Generation], dict[str, float]]
         Computes the values for one generation by result name, e.g. ``rouge_1`` and
         ``rouge_2``. A value that is undefined for the generation is left out.
     """
 
     name: str
-    compute: Callable[[Row], dict[str, float]]
+    compute: Callable[[Generation], dict[str, float]]
 
 
 @dataclass(frozen=True)
@@ -118,13 +116,13 @@ class JudgeMetric:
     settings: GenerationSettings
     parse: Callable[[str], float | None]
 
-    async def compute(self, row: Row, llm: LLMClient) -> float:
+    async def compute(self, generation: Generation, llm: LLMClient) -> float:
         """Let the LLM judge one generation.
 
         Parameters
         ----------
-        row : Row
-            The generation, by column name.
+        generation : Generation
+            The generation to judge.
         llm : LLMClient
             Connection to the LLM that acts as judge.
 
@@ -139,7 +137,7 @@ class JudgeMetric:
             If the answer of the judge cannot be turned into a value.
         """
         prompt = self.prompt_template.format(
-            original_text=row[CONTEXT_COLUMN], generated_summary=row[RESPONSE_COLUMN]
+            original_text=generation.context, generated_summary=generation.response
         )
         value = self.parse(await llm.complete(prompt, self.settings))
         # The answer itself is not in the message, as it may contain patient data.
