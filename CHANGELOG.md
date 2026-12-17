@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added AGENTS.md with coding guidelines for AI coding agents
 - Added scaffold for the llm_monitoring app: metric protocols, metric registry and pipeline (implementation follows during the hackathon)
 - Added MLflow setup for the llm_monitoring pipeline with OpenAI autologging of traces, as optional `llm-monitoring` extra
+- Added mock monitoring data (`monitoring_run.csv`, `metric_result.csv`) and its generator script for testing the monitoring dashboard, with daily runs from October to December 2026 and a switch from gpt-4o to gpt-4.1-mini on 1 December
+- Added Streamlit monitoring dashboard with an overview of deviations per project and a page per project with the latest values, a trend chart and run metadata
+- Added UMCU dark blue sidebar to the monitoring dashboard theme (`.streamlit/config.toml`)
+- Added the ACC environment to the monitoring dashboard, which reads the `llm_monitoring` tables from the ACC database; `get_session_factory()` takes an optional database environment
+- Added green, yellow and red background bands to the monitoring trend chart, showing the deviation (within 5%, 5-10%, more than 10%) from the average of the selected period
+- The y-axis of the monitoring trend chart zooms in on the data of the selected period instead of always showing 0-1 or 0-100
+- Added the spread over patients (mean ± one standard deviation) as a light band around the line in the monitoring trend chart
+- Added a Dutch explanation of each metric to the hover help of the metric tiles in the monitoring dashboard
+- Added a Dutch introduction to the monitoring overview page for the developer on support duty, and a warning per project with the number of deviating metrics and the date of the latest run
+- Added `reference_id` (the patient a value was computed for) to the `metric_result` table and the mock data; the mock data now has 10 patients per monitoring run, each scored on all metrics
 
 ## [1.1.6] - 2026-10-29
 

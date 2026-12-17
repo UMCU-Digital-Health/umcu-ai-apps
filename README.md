@@ -11,7 +11,7 @@ Email: datascience@umcutrecht.nl
 | App | Description | Entry point |
 |---|---|---|
 | **LLM Evaluatie Applicatie** | Dash app in which clinicians evaluate LLM-generated text against the context that was sent to the model: they annotate missing information, errors, trivial information and wording issues, and give a usability score (1–5). | `src/umcu_ai_apps/llm_evaluation/app.py` |
-| **LLM Monitoring** (in development) | Pipeline that computes simple and LLM-as-a-judge metrics on an export and writes them to MLflow and a database, plus a monitoring dashboard that reports metrics and trends. | `src/umcu_ai_apps/llm_monitoring/pipeline/cli.py` |
+| **LLM Monitoring** (in development) | Pipeline that computes simple and LLM-as-a-judge metrics on an export and writes them to MLflow and a database, plus a monitoring dashboard that reports metrics and trends. | `src/umcu_ai_apps/llm_monitoring/pipeline/cli.py`, `src/umcu_ai_apps/llm_monitoring/dashboard/app.py` |
 
 ## Documentation
 
@@ -19,6 +19,7 @@ Full documentation (in Dutch) lives in [`docs/`](docs/) and is built with
 [MkDocs](https://www.mkdocs.org/) + [Material](https://squidfunk.github.io/mkdocs-material/):
 
 - [User guide](docs/user-guide/llm-evaluation.md): how to use the evaluation app
+- [Monitoring dashboard](docs/user-guide/llm-monitoring-dashboard.md): how to read the monitoring dashboard
 - [CLI tools](docs/developer-guide/cli.md): loading data, managing users, running locally
 
 Preview the docs locally:
@@ -71,6 +72,18 @@ uv run llm_eval_dash
 ```
 
 To start over with an empty local database, delete `sql_app.db`.
+
+Start the monitoring dashboard (Streamlit) on <http://localhost:8501>. It reads the
+mock data in `data/processed/mock_data/` (environment `MOCK`) or the
+`llm_monitoring` tables in the ACC database (environment `ACC`, using the `DB_*`
+variables from `.env`); PROD is not connected yet.
+
+```bash
+uv run streamlit run src/umcu_ai_apps/llm_monitoring/dashboard/app.py
+```
+
+Regenerate the mock data with
+`uv run python data/processed/mock_data/generate_monitoring_mock.py`.
 
 ## CLI tools
 

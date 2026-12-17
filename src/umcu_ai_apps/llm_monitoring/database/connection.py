@@ -13,10 +13,16 @@ from umcu_ai_apps.llm_monitoring.database.models import Base, MetricResultRecord
 logger = logging.getLogger(__name__)
 
 
-def get_session_factory() -> sessionmaker:
+def get_session_factory(
+    db_env: Literal["PROD", "ACC", "DEBUG"] | None = None,
+) -> sessionmaker:
     """Connect to the monitoring database and create the tables if needed.
 
-    The database environment is read from ``DB_ENVIRONMENT``.
+    Parameters
+    ----------
+    db_env : {"PROD", "ACC", "DEBUG"} | None
+        Database environment to connect to. When None, it is read from
+        ``DB_ENVIRONMENT``.
 
     Returns
     -------
@@ -24,7 +30,8 @@ def get_session_factory() -> sessionmaker:
         SQLAlchemy session factory for the monitoring database.
     """
     load_dotenv()
-    db_env = cast(Literal["PROD", "ACC", "DEBUG"], os.getenv("DB_ENVIRONMENT"))
+    if db_env is None:
+        db_env = cast(Literal["PROD", "ACC", "DEBUG"], os.getenv("DB_ENVIRONMENT"))
     engine = get_engine(
         db_env=db_env,
         schema_name=MetricResultRecord.__table__.schema,
