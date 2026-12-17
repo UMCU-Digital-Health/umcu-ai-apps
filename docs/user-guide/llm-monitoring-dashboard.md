@@ -29,7 +29,7 @@ zie je hoe alle tools presteren. Bovenaan de pagina staat een korte uitleg; onde
 
 Per project staat er een blok met de metrics waarvan de laatste run **meer dan 5%**
 afwijkt van het gemiddelde van de runs in de twee weken daarvoor. De waarden zijn
-het gemiddelde over alle afdelingen.
+het gemiddelde over alle patiënten in de run.
 
 - **Waarschuwing** (oranje): het aantal afwijkende metrics en de datum van de
   laatste run, met daaronder per metric de waarde en de verandering in procenten.
@@ -44,9 +44,11 @@ het gemiddelde over alle afdelingen.
   lagere waarde als beter; bij de andere metrics een hogere.
   Beweeg met de muis over het vraagteken bij een metric voor uitleg over wat de
   metric meet.
-- **Filters**: kies de omgeving, de afdeling (`Alle` is het gemiddelde over de
-  afdelingen), de metric voor de grafiek en de periode. De afdeling geldt ook voor
-  de waarden van de laatste run.
+- **Filters**: kies de omgeving, de afdeling (`Alle` is het gemiddelde over alle
+  patiënten, een afdeling het gemiddelde over de patiënten van die afdeling), de
+  metric voor de grafiek en de periode. De afdeling geldt ook voor de waarden van
+  de laatste run. Heeft een afdeling in een run geen patiënten, dan ontbreekt die
+  run in de grafiek van die afdeling.
 - **Grafiek**: de waarde van de gekozen metric per monitoring run. De y-as zoomt in
   op de data van de gekozen periode, zodat kleine verschillen goed zichtbaar zijn.
   Let op: de y-as begint daardoor meestal niet bij 0. De as blijft wel binnen de

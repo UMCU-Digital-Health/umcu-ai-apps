@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The y-axis of the monitoring trend chart zooms in on the data of the selected period instead of always showing 0-1 or 0-100
 - Added a Dutch explanation of each metric to the hover help of the metric tiles in the monitoring dashboard
 - Added a Dutch introduction to the monitoring overview page for the developer on support duty, and a warning per project with the number of deviating metrics and the date of the latest run
+- Added `reference_id` (the patient a value was computed for) to the `metric_result` table and the mock data; the mock data now has 10 patients per monitoring run, each scored on all metrics
 
 ## [1.1.6] - 2026-10-29
 

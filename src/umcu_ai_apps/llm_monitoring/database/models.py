@@ -71,6 +71,9 @@ class MetricResultRecord(Base):
         The computed value.
     department : str
         Department the value applies to.
+    reference_id : str | None
+        Id of the patient (reference letter) the value was computed for, or None
+        for values that apply to a whole department.
     """
 
     __tablename__ = "metric_result"
@@ -84,6 +87,9 @@ class MetricResultRecord(Base):
     metric_type: Mapped[str] = mapped_column(String(20))
     value: Mapped[float] = mapped_column(Float)
     department: Mapped[str] = mapped_column(String(50), index=True)
+    reference_id: Mapped[str | None] = mapped_column(
+        String(50), index=True, nullable=True, default=None
+    )
 
     # Relationships
     monitoring_run_relation: Mapped["MonitoringRun"] = relationship(

@@ -19,6 +19,9 @@ SWITCH_DATE = date(2026, 12, 1)
 OLD_MODEL, NEW_MODEL = "gpt-4o", "gpt-4.1-mini"
 RUN_TIME = time(2, 0)
 DEPARTMENTS = ["ORT", "CAR", "NEU"]
+PATIENTS_PER_RUN = 10
+# Encounter-style ids; a separate range from the 2000001+ ids in evaluation_data.
+FIRST_REFERENCE_ID = 3000001
 # (mean, std, min, max) per metric; readability is a Flesch-Douma score, the rest 0-1.
 METRICS = {
     "compression": (0.45, 0.05, 0.0, 1.0),
@@ -33,7 +36,7 @@ NEW_MODEL_DRIFT = -1.0
 
 
 def main() -> None:
-    """Generate one run per day and write both tables as CSV."""
+    """Generate one run per day with all metrics per patient and write both tables."""
     rng = np.random.default_rng(42)
     n_days = (END_DATE - START_DATE).days + 1
     n_new_model_days = (END_DATE - SWITCH_DATE).days + 1
@@ -52,7 +55,10 @@ def main() -> None:
                 "created_at": datetime.combine(run_date, RUN_TIME),
             }
         )
-        for department in DEPARTMENTS:
+        # Every run evaluates new discharge letters, so each patient appears once.
+        for _ in range(PATIENTS_PER_RUN):
+            reference_id = str(FIRST_REFERENCE_ID + len(results) // len(METRICS))
+            department = str(rng.choice(DEPARTMENTS))
             for name, (mean, std, low, high) in METRICS.items():
                 shift = 0.0
                 if model == NEW_MODEL:
@@ -63,6 +69,7 @@ def main() -> None:
                     {
                         "id": len(results) + 1,
                         "monitoring_run_id": run_id,
+                        "reference_id": reference_id,
                         "metric_name": name,
                         "metric_type": "simple",
                         "value": round(float(value), 4),
