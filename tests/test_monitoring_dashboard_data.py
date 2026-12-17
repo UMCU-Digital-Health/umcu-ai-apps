@@ -4,7 +4,6 @@ import pandas as pd
 import pytest
 
 from umcu_ai_apps.llm_monitoring.dashboard.data import (
-    MODEL,
     compare_latest_run,
     filter_results,
     find_deviations,
@@ -23,7 +22,6 @@ def make_results(values: list[float], days: list[int]) -> pd.DataFrame:
             "value": values,
             "department": "ORT",
             "project": "ontslagbrieven",
-            "model": MODEL,
             "mlflow_run_id": "abc",
             "created_at": [start + pd.Timedelta(days=d) for d in days],
         }

@@ -10,7 +10,6 @@ ENVIRONMENTS = ["MOCK", "ACC", "PROD"]
 PROJECTS = ["ontslagbrieven", "shiftsync", "consultvoorbereiding", "patientbrieven"]
 # shortcut: only one model is monitored per project for now; make it a filter once
 # projects compare models.
-MODEL = "gpt-4o"
 ALL_DEPARTMENTS = "Alle"
 BASELINE_WINDOW = pd.Timedelta(weeks=2)
 DEVIATION_THRESHOLD = 5.0
@@ -106,7 +105,7 @@ def filter_results(
         One row per run and metric with the columns ``monitoring_run_id``,
         ``created_at``, ``model``, ``mlflow_run_id``, ``metric_name`` and ``value``.
     """
-    selected = results[(results["project"] == project) & (results["model"] == MODEL)]
+    selected = results[(results["project"] == project)]
     if department != ALL_DEPARTMENTS:
         selected = selected[selected["department"] == department]
     return selected.groupby(

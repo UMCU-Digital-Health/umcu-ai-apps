@@ -96,9 +96,10 @@ def project_page(project: str) -> None:
         Project to show.
     """
     st.title(project.capitalize())
-    # The filters below also apply to the tiles, so the tiles are filled afterwards.
+    # The filters below also apply to the tiles (except for the date), so the tiles are filled afterwards.
+    st.divider()
     tiles = st.container()
-
+    st.divider()
     env_col, dept_col, metric_col, date_col = st.columns(4)
     environment = env_col.selectbox("Omgeving", ENVIRONMENTS, key=f"{project}_env")
     results = select_results(environment)
@@ -116,6 +117,7 @@ def project_page(project: str) -> None:
         return
 
     with tiles:
+        st.caption(f"Metrics from the latest run ({runs['created_at'].max().date()}):")
         comparison = compare_latest_run(runs)
         for column, (_, row) in zip(
             st.columns(len(comparison)), comparison.iterrows(), strict=True
@@ -195,7 +197,12 @@ def main() -> None:
         st.Page(make_project_page(p), title=p.capitalize(), url_path=p)
         for p in PROJECTS
     ]
-    st.navigation(pages).run()
+    navigation = st.navigation(pages, position="hidden")
+    st.sidebar.title("LLM Monitoring Dashboard")
+    st.sidebar.divider()
+    for page in pages:
+        st.sidebar.page_link(page)
+    navigation.run()
 
 
 main()
