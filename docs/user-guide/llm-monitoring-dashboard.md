@@ -23,10 +23,18 @@ Met de keuze **Omgeving** kies je waar de data vandaan komt:
 
 ## Overzicht
 
+Het overzicht is bedoeld voor de ontwikkelaar met supportdienst: in één oogopslag
+zie je hoe alle tools presteren. Bovenaan de pagina staat een korte uitleg; onder
+*Hoe lees ik dit overzicht?* staat meer detail.
+
 Per project staat er een blok met de metrics waarvan de laatste run **meer dan 5%**
-afwijkt van het gemiddelde van de runs in de twee weken daarvoor. Is er niets
-afwijkends, dan staat er *Geen afwijkingen!*. Projecten zonder data tonen
-*Nog geen data.*
+afwijkt van het gemiddelde van de runs in de twee weken daarvoor. De waarden zijn
+het gemiddelde over alle afdelingen.
+
+- **Waarschuwing** (oranje): het aantal afwijkende metrics en de datum van de
+  laatste run, met daaronder per metric de waarde en de verandering in procenten.
+- **Geen afwijkingen** (groen): alle metrics liggen binnen 5%.
+- **Nog geen data**: voor dit project zijn nog geen monitoring runs opgeslagen.
 
 ## Projectpagina
 
@@ -34,10 +42,18 @@ afwijkends, dan staat er *Geen afwijkingen!*. Projecten zonder data tonen
   verandering ten opzichte van het gemiddelde van de twee weken daarvoor. Groen
   betekent een verbetering, rood een verslechtering. Bij `compression` geldt een
   lagere waarde als beter; bij de andere metrics een hogere.
+  Beweeg met de muis over het vraagteken bij een metric voor uitleg over wat de
+  metric meet.
 - **Filters**: kies de omgeving, de afdeling (`Alle` is het gemiddelde over de
   afdelingen), de metric voor de grafiek en de periode. De afdeling geldt ook voor
   de waarden van de laatste run.
-- **Grafiek**: de waarde van de gekozen metric per monitoring run. De y-as loopt van
-  0 tot 1, of van 0 tot 100 voor `readability`.
+- **Grafiek**: de waarde van de gekozen metric per monitoring run. De y-as zoomt in
+  op de data van de gekozen periode, zodat kleine verschillen goed zichtbaar zijn.
+  Let op: de y-as begint daardoor meestal niet bij 0. De as blijft wel binnen de
+  mogelijke waarden van de metric (0 tot 1, of 0 tot 100 voor `readability`).
+  De achtergrondkleur laat zien hoeveel een waarde afwijkt van het gemiddelde van
+  alle punten in de gekozen periode: **groen** binnen 5%, **geel** tussen 5% en 10%
+  en **rood** meer dan 10% erboven of eronder. Het gemiddelde staat in de legenda.
+  Kies je een andere periode, dan verschuiven de kleurvlakken mee.
 - **Metadata**: het model, de monitoring run, de MLflow-run en de datum van de
   laatste run.

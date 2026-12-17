@@ -14,13 +14,20 @@ from sqlalchemy.exc import SQLAlchemyError
 from umcu_ai_apps.config import configure_logging
 from umcu_ai_apps.llm_monitoring.dashboard.data import (
     ALL_DEPARTMENTS,
+    BAND_COLORS,
+    BAND_ZONES,
+    BASELINE_WINDOW,
+    DEVIATION_THRESHOLD,
     ENVIRONMENTS,
     PROJECTS,
     compare_latest_run,
+    deviation_bands,
     filter_results,
     find_deviations,
     get_metric_config,
     load_results,
+    metric_help,
+    y_axis_domain,
 )
 
 logger = logging.getLogger(__name__)
@@ -75,13 +82,45 @@ def show_metric(row: pd.Series) -> None:
         value=f"{row['value']:.2f}",
         delta=None if pd.isna(row["pct_change"]) else f"{row['pct_change']:+.1f}%",
         delta_color="normal" if config.higher_is_better else "inverse",
-        help="Verandering ten opzichte van het gemiddelde van de twee weken ervoor.",
+        help=metric_help(row["metric_name"]),
     )
+
+
+def overview_introduction() -> None:
+    """Explain the overview page to the developer on support duty."""
+    threshold = f"{DEVIATION_THRESHOLD:g}%"
+    weeks = BASELINE_WINDOW.days // 7
+    st.markdown(
+        "In één oogopslag zie je hier hoe alle LLM-tools presteren. Per tool "
+        f"vergelijken we de **laatste monitoring run** met het **gemiddelde van de "
+        f"{weeks} weken daarvoor**. Wijkt een metric meer dan **{threshold}** af, dan "
+        "verschijnt die hieronder als waarschuwing."
+    )
+    with st.expander("Hoe lees ik dit overzicht?"):
+        st.markdown(
+            f"""
+- :green[**Geen afwijkingen**]: alle metrics liggen binnen {threshold} van het
+  gemiddelde. Er is niets te doen.
+- :orange[**Afwijking**]: de metric staat erbij met de nieuwe waarde en de
+  verandering in procenten. :green[Groen] is een verbetering, :red[rood] een
+  verslechtering. Een verbetering kan ook wijzen op een verandering, zoals een
+  nieuw model; kijk dus ook naar de groene afwijkingen.
+- **Nog geen data**: voor deze tool zijn nog geen monitoring runs opgeslagen.
+
+Beweeg met de muis over het vraagteken bij een metric voor uitleg over de metric.
+Wil je weten wat er aan de hand is, open dan de pagina van de tool in de zijbalk:
+daar zie je per afdeling het verloop over de tijd en de metadata van de laatste
+run, zoals het model.
+
+De waarden in dit overzicht zijn het gemiddelde over alle afdelingen.
+"""
+        )
 
 
 def overview_page() -> None:
     """Show per project the metrics of the latest run that deviate more than 5%."""
     st.title("Overzicht")
+    overview_introduction()
     environment = st.selectbox("Omgeving", ENVIRONMENTS, key="overview_environment")
     results = select_results(environment)
     if results is None:
@@ -95,8 +134,16 @@ def overview_page() -> None:
                 st.caption("Nog geen data.")
                 continue
             deviations = find_deviations(runs)
+            latest = runs["created_at"].max().date()
             if deviations.empty:
-                st.success("Geen afwijkingen!")
+                st.success(f"Geen afwijkingen in de laatste run ({latest}).")
+                continue
+            count = len(deviations)
+            st.warning(
+                f"{count} {'metric wijkt' if count == 1 else 'metrics wijken'} meer "
+                f"dan {DEVIATION_THRESHOLD:g}% af in de laatste run ({latest}).",
+                icon="⚠️",
+            )
             for _, row in deviations.iterrows():
                 show_metric(row)
 
@@ -112,7 +159,6 @@ def project_page(project: str) -> None:
     st.title(project.capitalize())
     # The filters below also apply to the tiles (except for the date), so the tiles
     # are filled afterwards.
-    st.divider()
     tiles = st.container()
     st.divider()
     env_col, dept_col, metric_col, date_col = st.columns(4)
@@ -160,16 +206,19 @@ def project_page(project: str) -> None:
         & (runs["created_at"].dt.date >= start)
         & (runs["created_at"].dt.date <= end)
     ]
+    average = in_range["value"].mean()
+    y_min, y_max = y_axis_domain(
+        in_range["value"], average, get_metric_config(metric).max_value
+    )
+    # nice=False keeps the zoomed range; Altair would otherwise round it outwards,
+    # often back to 0.
+    y_scale = alt.Scale(domain=[y_min, y_max], zero=False, nice=False)
     chart = alt.Chart(in_range, mark=alt.MarkDef(type="line", point=True)).encode(
         x=alt.X("created_at:T", title="Datum monitoring run"),
-        y=alt.Y(
-            "value:Q",
-            title=metric,
-            scale=alt.Scale(domain=[0, get_metric_config(metric).max_value]),
-        ),
+        y=alt.Y("value:Q", title=metric, scale=y_scale),
         tooltip=["created_at:T", alt.Tooltip("value:Q", format=".3f")],
     )
-    st.altair_chart(chart, width="stretch")
+    st.altair_chart(add_deviation_bands(chart, average, y_min, y_max), width="stretch")
 
     st.subheader("Metadata laatste run")
     latest = runs.loc[runs["created_at"].idxmax()]
@@ -183,6 +232,44 @@ def project_page(project: str) -> None:
             }
         )
     )
+
+
+def add_deviation_bands(
+    chart: alt.Chart, average: float, y_min: float, y_max: float
+) -> alt.LayerChart | alt.Chart:
+    """Colour the background of a chart by the deviation from the period average.
+
+    Within 5% of the average is green, 5-10% yellow and more than 10% red.
+
+    Parameters
+    ----------
+    chart : alt.Chart
+        Chart with the values on the y-axis.
+    average : float
+        Average value of the points in the selected period.
+    y_min, y_max : float
+        Limits of the y-axis of ``chart``.
+
+    Returns
+    -------
+    alt.LayerChart | alt.Chart
+        The chart on top of the coloured bands, or the chart itself when there are
+        no bands (no points, or an average of 0).
+    """
+    bands = deviation_bands(average, y_min, y_max)
+    if bands.empty:
+        return chart
+    # Without an x encoding the rectangles span the full width of the chart.
+    background = alt.Chart(bands, mark=alt.MarkDef(type="rect", opacity=0.15)).encode(
+        y="y_start:Q",
+        y2="y_end:Q",
+        color=alt.Color(
+            "zone:N",
+            title=f"Afwijking van gemiddelde ({average:.3f})",
+            scale=alt.Scale(domain=BAND_ZONES, range=BAND_COLORS),
+        ),
+    )
+    return alt.LayerChart(layer=[background, chart])
 
 
 def make_project_page(project: str) -> Callable[[], None]:

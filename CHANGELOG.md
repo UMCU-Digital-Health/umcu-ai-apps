@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added Streamlit monitoring dashboard with an overview of deviations per project and a page per project with the latest values, a trend chart and run metadata
 - Added UMCU dark blue sidebar to the monitoring dashboard theme (`.streamlit/config.toml`)
 - Added the ACC environment to the monitoring dashboard, which reads the `llm_monitoring` tables from the ACC database; `get_session_factory()` takes an optional database environment
+- Added green, yellow and red background bands to the monitoring trend chart, showing the deviation (within 5%, 5-10%, more than 10%) from the average of the selected period
+- The y-axis of the monitoring trend chart zooms in on the data of the selected period instead of always showing 0-1 or 0-100
+- Added a Dutch explanation of each metric to the hover help of the metric tiles in the monitoring dashboard
+- Added a Dutch introduction to the monitoring overview page for the developer on support duty, and a warning per project with the number of deviating metrics and the date of the latest run
 
 ## [1.1.6] - 2026-10-29
 
