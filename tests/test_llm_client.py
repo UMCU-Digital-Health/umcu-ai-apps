@@ -50,13 +50,12 @@ def azure_env(no_azure_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_complete_sends_settings() -> None:
     client, completions = make_client()
-    settings = GenerationSettings(model="gpt-judge", temperature=0.2, max_tokens=50)
+    settings = GenerationSettings(model="gpt-judge", max_tokens=50)
 
     assert client.complete("prompt", settings) == "answer"
     assert completions.kwargs == {
         "model": "gpt-judge",
         "messages": [{"role": "user", "content": "prompt"}],
-        "temperature": 0.2,
         "max_completion_tokens": 50,
     }
 
