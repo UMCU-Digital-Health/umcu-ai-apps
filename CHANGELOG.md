@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added MLflow setup for the llm_monitoring pipeline with OpenAI autologging of traces, as optional `llm-monitoring` extra
 - Added mock monitoring data (`monitoring_run.csv`, `metric_result.csv`) and its generator script for testing the monitoring dashboard, with daily runs from October to December 2026 and a switch from gpt-4o to gpt-4.1-mini on 1 December
 - Added Streamlit monitoring dashboard with an overview of deviations per project and a page per project with the latest values, a trend chart and run metadata
+- Added UMCU dark blue sidebar to the monitoring dashboard theme (`.streamlit/config.toml`)
 
 ## [1.1.6] - 2026-10-29
 
