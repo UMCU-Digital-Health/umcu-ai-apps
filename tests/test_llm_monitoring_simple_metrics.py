@@ -14,17 +14,11 @@ from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.bleu import (  # noqa: 
     Bleu,
     SelfBleu,
 )
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.divergence import (  # noqa: E402
-    js_divergence,
-)
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.diversity import (  # noqa: E402
-    distinct_n,
-    mtld,
-)
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.sari import (  # noqa: E402
     Sari,
 )
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.source import (  # noqa: E402
+    NovelNgrams,
     extractive_fragments,
 )
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.translation import (  # noqa: E402
@@ -82,8 +76,7 @@ def test_identical_texts_score_maximal_overlap():
     row = make_row(response=REFERENCE)
 
     assert values(Bleu().compute(row))["bleu"] == pytest.approx(100)
-    assert values(Chrf().compute(row))["chrf_plus"] == pytest.approx(100)
-    assert js_divergence(REFERENCE, REFERENCE) == pytest.approx(0)
+    assert values(Chrf().compute(row))["chrf_plus_plus"] == pytest.approx(100)
 
 
 def test_sari_is_maximal_when_everything_is_identical():
@@ -96,10 +89,6 @@ def test_self_bleu_skips_single_sentence():
     assert SelfBleu().compute(make_row(response="Eén enkele zin.")) == []
 
 
-def test_js_divergence_without_overlap_is_nan():
-    assert math.isnan(js_divergence("appel peer", "kers banaan"))
-
-
 def test_extractive_fragments_takes_longest_match():
     summary = "de kat zat op de mat".split()
     text = "de kat zat daar en de kat zat op de mat".split()
@@ -108,15 +97,10 @@ def test_extractive_fragments_takes_longest_match():
     assert extractive_fragments(["hond"], text) == []
 
 
-def test_mtld_of_repeated_word():
-    # A factor ends every 10 tokens (the minimum length), but the last 10 tokens
-    # reach the end of the text and count as a partial factor, as in taaled.
-    factors = 9 + (1 - 0.1) / (1 - 0.72)
+def test_novel_ngrams_ignore_punctuation_and_case():
+    row = make_row(context="De opname verliep goed.", response="Opname, verliep goed!")
 
-    assert mtld(["a"] * 100) == pytest.approx(100 / factors)
-
-
-def test_distinct_n_counts_over_all_sentences():
-    # 10 tokens with 5 distinct ones; the notebook would divide by the 5 tokens of
-    # the last sentence only.
-    assert distinct_n("Ik zie de kat. Ik zie de kat.", 1) == pytest.approx(0.5)
+    assert values(NovelNgrams().compute(row)) == {
+        "novel_1gram": 0,
+        "novel_2gram": 0,
+    }

@@ -1,4 +1,3 @@
-import string
 from dataclasses import dataclass
 
 from umcu_ai_apps.llm_monitoring.pipeline.data import (
@@ -14,10 +13,11 @@ from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.text import (
 
 @dataclass(frozen=True)
 class Readability:
-    """Flesch Reading Ease of the generated document; higher is easier.
+    """Flesch-Douma reading ease of the generated document; higher is easier.
 
-    Uses the original English constants, as in the notebook, so the scores are
-    comparable between documents but not to Dutch readability scales.
+    The Dutch adaptation of Flesch Reading Ease (Douma, 1960). The notebook used
+    the English constants, which score Dutch texts too low because Dutch words
+    have more syllables on average.
 
     Attributes
     ----------
@@ -30,7 +30,7 @@ class Readability:
     def compute(self, row: Row) -> list[MetricResult]:
         """Compute the metric for one generation, see ``SimpleMetric.compute``."""
         text = row[RESPONSE_COLUMN]
-        words = [t for t in split_words(text) if t not in string.punctuation]
+        words = split_words(text, keep_punctuation=False)
         if not words:
             return []
         syllables = sum(token._.syllables_count or 0 for token in parse(text))
@@ -38,7 +38,7 @@ class Readability:
         # its own formula divides by the number of words.
         score = (
             206.835
-            - 1.015 * len(words) / len(split_sentences(text))
-            - 84.6 * syllables / len(words)
+            - 0.93 * len(words) / len(split_sentences(text))
+            - 77 * syllables / len(words)
         )
         return [MetricResult("readability", "simple", score)]

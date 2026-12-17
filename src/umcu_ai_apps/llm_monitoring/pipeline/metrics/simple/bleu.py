@@ -15,9 +15,7 @@ _BLEU = BLEU()
 
 @dataclass(frozen=True)
 class Bleu:
-    """SacreBLEU score and n-gram precisions of the generated document.
-
-    Results: ``bleu`` and ``bleu_precision_1`` to ``bleu_precision_4``.
+    """SacreBLEU score of the generated document against the reference.
 
     Attributes
     ----------
@@ -30,10 +28,7 @@ class Bleu:
     def compute(self, row: Row) -> list[MetricResult]:
         """Compute the metric for one generation, see ``SimpleMetric.compute``."""
         result = _BLEU.corpus_score([row[RESPONSE_COLUMN]], [[row[REFERENCE_COLUMN]]])
-        scores = {"bleu": result.score}
-        for n, precision in enumerate(result.precisions, start=1):
-            scores[f"bleu_precision_{n}"] = precision
-        return [MetricResult(name, "simple", value) for name, value in scores.items()]
+        return [MetricResult("bleu", "simple", result.score)]
 
 
 @dataclass(frozen=True)
