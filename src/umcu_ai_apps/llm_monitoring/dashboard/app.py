@@ -29,7 +29,7 @@ configure_logging()
 
 # The database gets new runs over time, so the cache expires instead of living for
 # the whole session.
-@st.cache_data(ttl="1h")
+# @st.cache_data(ttl="1h")
 def cached_results(environment: str) -> pd.DataFrame:
     """Load the results once per environment, see ``load_results``."""
     logger.info("Loading results from environment %s", environment)
@@ -83,6 +83,7 @@ def overview_page() -> None:
     """Show per project the metrics of the latest run that deviate more than 5%."""
     st.title("Overzicht")
     environment = st.selectbox("Omgeving", ENVIRONMENTS, key="overview_environment")
+    logger.info("Selected environment: %s", environment)
     results = select_results(environment)
     if results is None:
         return
@@ -207,6 +208,7 @@ def make_project_page(project: str) -> Callable[[], None]:
 
 def main() -> None:
     """Build the navigation and run the selected page."""
+    logging.basicConfig(level=logging.INFO)
     st.set_page_config(page_title="LLM Monitoring", layout="wide")
     pages = [st.Page(overview_page, title="Overzicht", default=True)] + [
         st.Page(make_project_page(p), title=p.capitalize(), url_path=p)

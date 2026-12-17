@@ -1,5 +1,6 @@
 """Loading and comparing monitoring results for the monitoring dashboard."""
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -15,7 +16,12 @@ from umcu_ai_apps.llm_monitoring.database.models import (
 
 MOCK_DIR = Path(__file__).parents[4] / "data" / "processed" / "mock_data"
 ENVIRONMENTS = ["MOCK", "ACC", "PROD"]
-PROJECTS = ["ontslagbrieven", "shiftsync", "consultvoorbereiding", "patientbrieven"]
+PROJECTS = [
+    "ontslagbrieven",
+    "shiftsync",
+    "consultvoorbereiding",
+    "patientbrieven",
+]
 # shortcut: only one model is monitored per project for now; make it a filter once
 # projects compare models.
 ALL_DEPARTMENTS = "Alle"
@@ -87,6 +93,8 @@ def load_results(environment: str) -> pd.DataFrame:
     if environment == "MOCK":
         return load_mock_results()
     if environment == "ACC":
+        print(f"Loading results from database environment {environment}")
+        print(f"os.environ: {os.environ}")
         return load_database_results("ACC")
     raise NotImplementedError(f"Omgeving {environment} is nog niet beschikbaar.")
 
