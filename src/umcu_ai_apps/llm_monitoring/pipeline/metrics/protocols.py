@@ -1,12 +1,15 @@
 """Protocols and data classes that define what a metric is.
 
-Metrics do not inherit from anything: any class with a matching ``name`` and
-``compute`` (and for judge metrics ``prompt_template`` and ``settings``) is a metric.
-Attributes are read-only properties in the protocols, so frozen dataclasses match.
+A simple metric is any class with a matching ``name`` and ``compute``; its attributes
+are read-only properties in the protocol, so frozen dataclasses match. A judge metric
+is a ``JudgeMetric`` with its own prompt and answer parser.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol
+
+from umcu_ai_apps.llm_monitoring.pipeline.data import CONTEXT_COLUMN, RESPONSE_COLUMN
 
 type Row = dict[str, Any]
 
@@ -106,32 +109,34 @@ class SimpleMetric(Protocol):
         ...
 
 
-class JudgeMetric(Protocol):
-    """A metric that uses an LLM as a judge on the texts of one generation.
+@dataclass(frozen=True)
+class JudgeMetric:
+    """A metric that lets an LLM judge the texts of one generation.
 
     The pipeline judges all generations of the export concurrently, as the judge
-    calls wait on the LLM. ``prompt_template`` and ``settings`` are part of the
-    protocol so the pipeline can log them to MLflow: changing the prompt changes
-    the metric.
+    calls wait on the LLM. ``prompt_template`` and ``settings`` are logged to MLflow:
+    changing the prompt changes the metric.
+
+    Attributes
+    ----------
+    name : str
+        Name of the metric and of its result.
+    prompt_template : str
+        Prompt sent to the judge, in which ``{original_text}`` and
+        ``{generated_summary}`` are filled in per generation.
+    settings : GenerationSettings
+        Settings used when calling the judge LLM.
+    parse : Callable[[str], float | None]
+        Turns the answer of the judge into the metric value, or None if it cannot.
     """
 
-    @property
-    def name(self) -> str:
-        """Name of the metric."""
-        ...
-
-    @property
-    def prompt_template(self) -> str:
-        """Prompt sent to the judge."""
-        ...
-
-    @property
-    def settings(self) -> GenerationSettings:
-        """Settings used when calling the judge LLM."""
-        ...
+    name: str
+    prompt_template: str
+    settings: GenerationSettings
+    parse: Callable[[str], float | None]
 
     async def compute(self, row: Row, llm: LLMClient) -> list[MetricResult]:
-        """Compute the metric for one generation.
+        """Let the LLM judge one generation.
 
         Parameters
         ----------
@@ -143,12 +148,19 @@ class JudgeMetric(Protocol):
         Returns
         -------
         list[MetricResult]
-            The computed values. The pipeline fills in ``generation_id`` and
+            The judged value. The pipeline fills in ``generation_id`` and
             ``department``.
 
         Raises
         ------
         ValueError
-            If the answer of the judge cannot be turned into a score.
+            If the answer of the judge cannot be turned into a value.
         """
-        ...
+        prompt = self.prompt_template.format(
+            original_text=row[CONTEXT_COLUMN], generated_summary=row[RESPONSE_COLUMN]
+        )
+        value = self.parse(await llm.complete(prompt, self.settings))
+        # The answer itself is not in the message, as it may contain patient data.
+        if value is None:
+            raise ValueError(f"Could not parse the {self.name} judgement.")
+        return [MetricResult(self.name, "llm_judge", value)]

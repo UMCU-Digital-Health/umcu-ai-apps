@@ -71,8 +71,9 @@ The LLM-as-a-judge metrics (`completeness`, `faithfulness` and `relevance`, each
 score from 0 to 1, and `medical_device_check`, the number of statements in which the
 generated text gives clinical decision support) call Azure OpenAI: set `AZURE_OPENAI_ENDPOINT`,
 `AZURE_OPENAI_API_KEY` and `OPENAI_API_VERSION` in `.env`. Without these the judge
-metrics are skipped. Each judge metric sets its Azure deployment name in its
-`GenerationSettings`. The judge calls run concurrently, at most
+metrics are skipped. The judge metrics, with their prompts, are defined in
+`pipeline/metrics/judges.py` and use the Azure deployment `JUDGE_MODEL`; a metric can
+set another one in its `GenerationSettings`. The judge calls run concurrently, at most
 `MAX_CONCURRENT_JUDGE_CALLS` (in `pipeline.py`) at a time. The pipeline reads `.env`
 from the directory it is started in, so run it from the repository root.
 

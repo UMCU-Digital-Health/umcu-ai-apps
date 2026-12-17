@@ -1,19 +1,15 @@
 """Registry of all metrics the pipeline runs.
 
-To add a metric, create a class in ``simple/`` or ``judge/`` and add an instance
-to the matching list below.
+To add a simple metric, create a class in ``simple/`` and add an instance below. To
+add a judge metric, add a ``JudgeMetric`` with its prompt to ``judges.py``.
 """
 
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.completeness import (
-    Completeness,
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.judges import (
+    COMPLETENESS,
+    FAITHFULNESS,
+    MEDICAL_DEVICE_CHECK,
+    RELEVANCE,
 )
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.faithfulness import (
-    Faithfulness,
-)
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.medical_device import (
-    MedicalDeviceCheck,
-)
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.relevance import Relevance
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import (
     JudgeMetric,
     SimpleMetric,
@@ -43,8 +39,8 @@ SIMPLE_METRICS: list[SimpleMetric] = [
     Readability(),
 ]
 JUDGE_METRICS: list[JudgeMetric] = [
-    Completeness(),
-    Faithfulness(),
-    Relevance(),
-    MedicalDeviceCheck(),
+    COMPLETENESS,
+    FAITHFULNESS,
+    RELEVANCE,
+    MEDICAL_DEVICE_CHECK,
 ]

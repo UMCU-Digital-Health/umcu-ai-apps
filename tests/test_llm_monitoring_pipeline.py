@@ -11,6 +11,7 @@ from umcu_ai_apps.llm_monitoring.pipeline import pipeline
 from umcu_ai_apps.llm_monitoring.pipeline.data import ExportInfo
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import (
     GenerationSettings,
+    JudgeMetric,
     LLMClient,
     MetricResult,
     Row,
@@ -33,25 +34,12 @@ class Failing:
         raise RuntimeError("broken metric")
 
 
-@dataclass(frozen=True)
-class EchoJudge:
-    name: str = "echo_judge"
-    prompt_template: str = "{response}"
-    settings: GenerationSettings = GenerationSettings(model="fake")
-
-    async def compute(self, row: Row, llm: LLMClient) -> list[MetricResult]:
-        answer = await llm.complete(row["response"], self.settings)
-        return [MetricResult("judged", "llm_judge", float(answer))]
-
-
-@dataclass(frozen=True)
-class FailingJudge:
-    name: str = "failing_judge"
-    prompt_template: str = ""
-    settings: GenerationSettings = GenerationSettings(model="fake")
-
-    async def compute(self, row: Row, llm: LLMClient) -> list[MetricResult]:
-        raise ValueError("unparseable judgement")
+ECHO_JUDGE = JudgeMetric(
+    "judged", "{generated_summary}", GenerationSettings(model="fake"), float
+)
+FAILING_JUDGE = JudgeMetric(
+    "failing_judge", "", GenerationSettings(model="fake"), lambda answer: None
+)
 
 
 class EchoLLM:
@@ -91,7 +79,7 @@ def stored(monkeypatch) -> list[MetricResult]:
         pipeline, "write_to_database", lambda res, *args: results.extend(res)
     )
     monkeypatch.setattr(pipeline, "SIMPLE_METRICS", [Failing(), ParseText()])
-    monkeypatch.setattr(pipeline, "JUDGE_METRICS", [FailingJudge(), EchoJudge()])
+    monkeypatch.setattr(pipeline, "JUDGE_METRICS", [FAILING_JUDGE, ECHO_JUDGE])
     return results
 
 

@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - llm_monitoring: the pipeline loads `.env` once, from the working directory, for the database settings too; before, those were looked up from the package folder upwards
 
+- llm_monitoring: the judge metrics are `JudgeMetric` instances with their prompt and answer parser in `pipeline/metrics/judges.py`, instead of one class and module per metric; the Azure deployment is set once in `JUDGE_MODEL`
+
 ### Removed
 - Removed the empty llm_monitoring `dashboard` package; the dashboard is planned
 

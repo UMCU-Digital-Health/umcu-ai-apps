@@ -3,17 +3,11 @@ import json
 
 import pytest
 
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.completeness import (
-    Completeness,
-)
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.faithfulness import (
-    Faithfulness,
-)
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.medical_device import (
-    MedicalDeviceCheck,
-)
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.relevance import Relevance
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.scoring import (
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.judges import (
+    COMPLETENESS,
+    FAITHFULNESS,
+    MEDICAL_DEVICE_CHECK,
+    RELEVANCE,
     count_statements,
     parse_judge_answer,
 )
@@ -23,7 +17,7 @@ from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import (
     MetricResult,
 )
 
-JUDGES: list[JudgeMetric] = [Completeness(), Faithfulness(), Relevance()]
+JUDGES: list[JudgeMetric] = [COMPLETENESS, FAITHFULNESS, RELEVANCE]
 ROW = {"generation_id": 1, "context": "context 1", "response": "response 1"}
 
 
@@ -106,7 +100,7 @@ def test_count_statements_invalid(answer: str) -> None:
 def test_medical_device_check_counts_decision_support() -> None:
     llm = FakeLLM(statements_answer(2))
 
-    results = asyncio.run(MedicalDeviceCheck().compute(ROW, llm))
+    results = asyncio.run(MEDICAL_DEVICE_CHECK.compute(ROW, llm))
 
     assert results == [MetricResult("medical_device_check", "llm_judge", 2.0)]
     assert "context 1" in llm.prompts[0] and "response 1" in llm.prompts[0]
@@ -115,4 +109,4 @@ def test_medical_device_check_counts_decision_support() -> None:
 
 def test_medical_device_check_raises_on_unparseable_answer() -> None:
     with pytest.raises(ValueError, match="medical_device_check"):
-        asyncio.run(MedicalDeviceCheck().compute(ROW, FakeLLM(judge_answer(0.5))))
+        asyncio.run(MEDICAL_DEVICE_CHECK.compute(ROW, FakeLLM(judge_answer(0.5))))

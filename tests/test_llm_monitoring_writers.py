@@ -12,9 +12,7 @@ from umcu_ai_apps.llm_monitoring.database.models import (
     MonitoringRun,
 )
 from umcu_ai_apps.llm_monitoring.pipeline.data import ExportInfo
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.completeness import (
-    Completeness,
-)
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.judges import COMPLETENESS
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import MetricResult
 from umcu_ai_apps.llm_monitoring.pipeline.writers import (
     write_to_database,
@@ -93,7 +91,7 @@ def test_write_to_mlflow_logs_metrics_table_and_judges(tmp_path, monkeypatch):
     ]
 
     with mlflow.start_run() as run:
-        write_to_mlflow(results, [Completeness()])
+        write_to_mlflow(results, [COMPLETENESS])
 
     logged = mlflow.get_run(run.info.run_id)
     assert logged.data.metrics == {"bleu_mean": 10.25, "completeness_mean": 0.8}
@@ -102,7 +100,7 @@ def test_write_to_mlflow_logs_metrics_table_and_judges(tmp_path, monkeypatch):
     table = json.loads((artifacts / "metric_results.json").read_text())
     assert len(table["data"]) == 3
     assert (artifacts / "judges/completeness/prompt_template.txt").read_text() == (
-        Completeness().prompt_template
+        COMPLETENESS.prompt_template
     )
     settings = json.loads((artifacts / "judges/completeness/settings.json").read_text())
-    assert settings["model"] == Completeness().settings.model
+    assert settings["model"] == COMPLETENESS.settings.model
