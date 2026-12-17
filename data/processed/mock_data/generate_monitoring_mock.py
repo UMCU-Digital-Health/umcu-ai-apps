@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 OUT_DIR = Path(__file__).parent
-PROJECT = "ontslagbrief"
+PROJECT = "ontslagbrieven"
 MODELS = ["gpt-4o", "gpt-4.1-mini"]
 DEPARTMENTS = ["ORT", "CAR", "NEU"]
 # (mean, std, min, max) per metric; readability is a Flesch-Douma score, the rest 0-1.
