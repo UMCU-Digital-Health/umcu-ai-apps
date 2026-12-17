@@ -43,7 +43,7 @@ Set `DB_ENVIRONMENT` in `.env`:
 - `DEBUG`: local SQLite database (`./sql_app.db`), no further configuration needed
 - `ACC` / `PROD`: MS SQL Server, fill in the `DB_*` variables for that environment
 
-The LLM monitoring app needs the optional `llm-monitoring` extra (MLflow and OpenAI).
+The LLM monitoring app needs the optional `llm-monitoring` extra (MLflow, OpenAI and pandas).
 A plain `uv sync` removes it again, so sync with the extra:
 
 ```bash
