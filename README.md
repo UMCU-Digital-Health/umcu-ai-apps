@@ -11,7 +11,7 @@ Email: datascience@umcutrecht.nl
 | App | Description | Entry point |
 |---|---|---|
 | **LLM Evaluatie Applicatie** | Dash app in which clinicians evaluate LLM-generated text against the context that was sent to the model: they annotate missing information, errors, trivial information and wording issues, and give a usability score (1–5). | `src/umcu_ai_apps/llm_evaluation/app.py` |
-| **LLM Monitoring** (in development) | Pipeline that computes simple and LLM-as-a-judge metrics on an export and writes them to MLflow and a database, plus a monitoring dashboard that reports metrics and trends. | `src/umcu_ai_apps/llm_monitoring/pipeline/cli.py` |
+| **LLM Monitoring** (in development) | Pipeline that computes simple and LLM-as-a-judge metrics on an export (CLI, writes to MLflow and a database) or on generations posted to a FastAPI endpoint (writes only to the database), plus a monitoring dashboard that reports metrics and trends. | `src/umcu_ai_apps/llm_monitoring/pipeline/cli.py`, `src/umcu_ai_apps/llm_monitoring/pipeline/api.py` |
 
 ## Documentation
 
@@ -75,6 +75,17 @@ metrics are skipped. Each judge metric sets its Azure deployment name in its
 `GenerationSettings`. The judge calls run concurrently, at most
 `MAX_CONCURRENT_JUDGE_CALLS` (in `pipeline.py`) at a time. The pipeline reads `.env`
 from the directory it is started in, so run it from the repository root.
+
+The pipeline can also run through a FastAPI app, which writes the results only to the
+database (not to MLflow). `POST /runs` takes `project`, `model` and a list of
+`generations` (`generation_id`, `context`, `response`, optional `reference` and
+`department`) and returns the `monitoring_run_id`. Start it locally with:
+
+```bash
+uv run --extra llm-monitoring uvicorn umcu_ai_apps.llm_monitoring.pipeline.api:app
+```
+
+The interactive API docs are at http://localhost:8000/docs.
 
 ## Quick start (local)
 

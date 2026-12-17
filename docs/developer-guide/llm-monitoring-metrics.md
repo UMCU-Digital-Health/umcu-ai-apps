@@ -86,6 +86,7 @@ Daarnaast wijkt de pipeline bewust af van de notebook:
   de Engelse constanten, die Nederlandse teksten te laag scoren.
 
 De notebook rekende met voorbewerkte teksten (`gpt_preprocessed`, `org_preprocessed`).
+
 De pipeline gebruikt de teksten zoals ze in de export staan.
 
 ## Weggelaten metrics
