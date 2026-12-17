@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added AGENTS.md with coding guidelines for AI coding agents
 - Added scaffold for the llm_monitoring app: metric protocols, metric registry and pipeline (implementation follows during the hackathon)
 - Added MLflow setup for the llm_monitoring pipeline with OpenAI autologging of traces, as optional `llm-monitoring` extra
+- Added Azure OpenAI client for the llm_monitoring judge metrics, configured via `AZURE_OPENAI_*` variables in `.env`
+- Added pydantic-settings for the llm_monitoring configuration (Azure OpenAI and MLflow), so missing or invalid variables are reported at startup
 
 ## [1.1.6] - 2026-10-29
 

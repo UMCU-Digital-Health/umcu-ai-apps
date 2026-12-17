@@ -57,6 +57,12 @@ data in a SQLite file, e.g. `sqlite:////abs/path/mlflow.db`. View the results wi
 uv run mlflow ui --backend-store-uri sqlite:////abs/path/mlflow.db
 ```
 
+The LLM-as-a-judge metrics call Azure OpenAI: set `AZURE_OPENAI_ENDPOINT`,
+`AZURE_OPENAI_API_KEY` and `OPENAI_API_VERSION` in `.env`. Without these the judge
+metrics are skipped. Each judge metric sets its Azure deployment name in its
+`GenerationSettings`. The pipeline reads `.env` from the directory it is started in, so
+run it from the repository root.
+
 ## Quick start (local)
 
 ```bash
