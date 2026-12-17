@@ -34,15 +34,6 @@ logger = logging.getLogger(__name__)
 configure_logging()
 
 
-# The database gets new runs over time, so the cache expires instead of living for
-# the whole session.
-# @st.cache_data(ttl="1h")
-def cached_results(environment: str) -> pd.DataFrame:
-    """Load the results once per environment, see ``load_results``."""
-    logger.info("Loading results from environment %s", environment)
-    return load_results(environment)
-
-
 def select_results(environment: str) -> pd.DataFrame | None:
     """Load the results, or show a warning when the environment is unavailable.
 
@@ -57,7 +48,7 @@ def select_results(environment: str) -> pd.DataFrame | None:
         The results, or None when the environment is not available.
     """
     try:
-        return cached_results(environment)
+        return load_results(environment)
     except NotImplementedError as error:
         st.warning(str(error))
         return None
