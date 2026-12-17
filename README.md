@@ -128,17 +128,21 @@ Both run in GitHub Actions on pull requests to `main`. Record changes in
 
 ## Deployment (Posit Connect)
 
-The app is deployed to Posit Connect (`https://rsc.ds.umcutrecht.nl/`) with
-`rsconnect-python`.
+The LLM evaluation app and the LLM monitoring API are deployed to Posit Connect
+(`https://rsc.ds.umcutrecht.nl/`) with `rsconnect-python`, each as its own content
+item with its own manifest:
 
-1. Fill in the Posit Connect variables in `.env` (`PERSONAL_API_KEY`,
-   `MANIFEST_FILE_LLM_EVAL`, `APP_ID_acc`, `APP_ID_prod`, `APP_NAME_acc`,
-   `APP_NAME_prod`).
-2. If dependencies or files changed, regenerate the manifest:
+| App | Manifest | `.env` variables |
+|---|---|---|
+| LLM evaluation (Dash) | `manifest_llm_eval.json` | `MANIFEST_FILE_LLM_EVAL`, `APP_ID_acc`, `APP_ID_prod`, `APP_NAME_acc`, `APP_NAME_prod` |
+| LLM monitoring API (FastAPI) | `manifest_llm_monitoring_api.json` | `MANIFEST_FILE_LLM_MON_API`, `APP_ID_LLM_MON_API_acc`, `APP_ID_LLM_MON_API_prod`, `APP_NAME_LLM_MON_API_acc`, `APP_NAME_LLM_MON_API_prod` |
+
+1. Fill in `PERSONAL_API_KEY` and the variables of the app in `.env`.
+2. If dependencies or files changed, regenerate the manifest and choose the app
+   (`LLM_EVAL` (1) or `LLM_MON_API` (2)):
 
     ```bash
     source write_manifest.sh
-    mv manifest.json manifest_llm_eval.json
     ```
 
 3. Load the variables into your shell and run the deploy script. It must be
@@ -149,9 +153,12 @@ The app is deployed to Posit Connect (`https://rsc.ds.umcutrecht.nl/`) with
     source deploy.sh
     ```
 
-    Choose `ACC` (1) or `PROD` (2). On a first deployment (empty `APP_ID_*`) a new
-    app is created; store the returned app ID in `.env`.
+    Choose the app (`LLM_EVAL` (1) or `LLM_MON_API` (2)), then `ACC` (1) or `PROD` (2).
+    On a first deployment (empty `APP_ID_*`) a new app is created; store the returned
+    app ID in `.env`.
 
 `requirements.txt` is generated from `uv.lock` during deployment and is not kept in
-version control. On Posit Connect, set `DB_ENVIRONMENT` and the `DB_*` variables as
-environment variables of the content item.
+version control; for the API it includes the `llm-monitoring` extra. On Posit Connect,
+set `DB_ENVIRONMENT` and the `DB_*` variables as environment variables of the content
+item, and for the API also `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY` and
+`OPENAI_API_VERSION` (without them the judge metrics are skipped).

@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Implemented `write_to_mlflow` for the llm_monitoring pipeline: per metric the mean over all generations is logged as `<metric>_mean`, all values as the table `metric_results.json`, and the prompt template and settings of each judge metric under `judges/<metric>/`
 - Added a FastAPI app for the llm_monitoring pipeline (`POST /runs` in `llm_monitoring/pipeline/api.py`) that computes the metrics on posted generations and writes them only to the database, not to MLflow; `run_pipeline` got a `log_to_mlflow` option and returns the id of the stored monitoring run
 - The llm_monitoring MLflow artifacts and traces are stored in the folder `mlruns` next to the SQLite tracking database instead of `./mlruns` in the working directory (the repository); the pipeline stops if the experiment already exists with another artifact folder, and the MLflow writer test no longer writes to `./mlruns`
+- `deploy.sh` and `write_manifest.sh` can deploy the LLM monitoring API (FastAPI) to Posit Connect as a separate content item, with its own manifest `manifest_llm_monitoring_api.json` and `.env` variables
 
 ## [1.1.6] - 2026-10-29
 
