@@ -1,10 +1,49 @@
 """Loading of the export data the metrics are computed on."""
 
+import json
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 
-# Placeholder: the actual format (e.g. a DataFrame) is decided during the hackathon.
-type ExportData = list[dict[str, str]]
+import pandas as pd
+
+logger = logging.getLogger(__name__)
+
+type ExportData = pd.DataFrame
+"""One row per generation.
+
+Required columns, always present and filled (``REQUIRED_COLUMNS``):
+
+- ``generation_id``: unique identifier of the generation.
+- ``context``: the input the response was generated from, as one non-empty text.
+- ``response``: the generated text, not empty.
+
+Optional columns, which may be absent or contain missing values
+(``OPTIONAL_COLUMNS``), so metrics that use them must check for them:
+
+- ``reference``: a reference text written by a human to compare the response to.
+"""
+
+REQUIRED_COLUMNS = ["generation_id", "context", "response"]
+OPTIONAL_COLUMNS = ["reference"]
+
+REFERENCE_DESCRIPTION = "Ontslagbrief"
+
+
+@dataclass
+class DischargeLetterFiles:
+    """Export files of the eval pipeline, for a batch run.
+
+    Attributes
+    ----------
+    dossier_path : Path
+        Parquet file with the patient record notes, including the reference letter.
+    generated_path : Path
+        Parquet file with the generated letters.
+    """
+
+    dossier_path: Path
+    generated_path: Path
 
 
 @dataclass
@@ -13,21 +52,88 @@ class ExportInfo:
 
     Attributes
     ----------
-    path : Path
-        Path to the export file.
+    source : DischargeLetterFiles | ExportData
+        Where the data comes from: export files on disk, or data that is already
+        in memory, e.g. a single generation as a one-row DataFrame.
     project : str
         Project the export belongs to.
     model : str
         LLM model that generated the evaluated responses (not the judge model).
     """
 
-    path: Path
+    source: DischargeLetterFiles | ExportData
     project: str
     model: str
 
 
+def _format_sections(generated_doc: str) -> str:
+    sections: dict[str, str] = json.loads(generated_doc)
+    return "\n\n".join(f"{title}:\n{text}" for title, text in sections.items())
+
+
+def _read_generated(path: Path) -> pd.DataFrame:
+    generated = pd.read_parquet(
+        path, columns=["enc_id", "department", "generated_doc", "success_indicator"]
+    )
+    failed = ~generated["success_indicator"]
+    if failed.any():
+        logger.warning(f"Skipping {failed.sum()} failed generations.")
+    generated = generated[~failed]
+    return pd.DataFrame(
+        {
+            "enc_id": generated["enc_id"],
+            "department": generated["department"],
+            "response": generated["generated_doc"].map(_format_sections),
+        }
+    )
+
+
+def _read_dossiers(path: Path) -> pd.DataFrame:
+    notes = pd.read_parquet(path, columns=["enc_id", "date", "description", "content"])
+    is_reference = notes["description"] == REFERENCE_DESCRIPTION
+    reference = notes[is_reference].set_index("enc_id")["content"].rename("reference")
+
+    # A stable sort keeps notes from the same day in their original order.
+    record = notes[~is_reference].sort_values(["enc_id", "date"], kind="stable")
+    context = (
+        (
+            record["date"].astype(str)
+            + " - "
+            + record["description"]
+            + ":\n"
+            + record["content"]
+        )
+        .groupby(record["enc_id"])
+        .agg("\n\n".join)
+        .rename("context")
+    )
+    return context.to_frame().join(reference, how="left").reset_index()
+
+
+def _validate(data: ExportData) -> None:
+    missing = [column for column in REQUIRED_COLUMNS if column not in data]
+    if missing:
+        raise ValueError(f"Export data is missing required columns: {missing}.")
+    if data.empty:
+        raise ValueError("Export data contains no generations.")
+    if data[REQUIRED_COLUMNS].isna().any().any():
+        raise ValueError(
+            f"Export data has missing values in required columns {REQUIRED_COLUMNS}."
+        )
+    for column in ["context", "response"]:
+        if data[column].astype(str).str.strip().eq("").any():
+            raise ValueError(f"Export data has empty texts in column {column!r}.")
+    ids = data["generation_id"]
+    duplicates = ids[ids.duplicated()].unique().tolist()
+    if duplicates:
+        raise ValueError(f"Export data has duplicate generation ids: {duplicates}.")
+
+
 def load_export(export: ExportInfo) -> ExportData:
-    """Load an export file into memory.
+    """Load the export data, from files or from memory.
+
+    Data in memory is used as given. For discharge letter files, see
+    ``load_discharge_letter_files``. Both are validated the same way.
 
     Parameters
     ----------
@@ -38,5 +144,56 @@ def load_export(export: ExportInfo) -> ExportData:
     -------
     ExportData
         The loaded export data.
+
+    Raises
+    ------
+    ValueError
+        If the data has no rows, a required column is absent or has missing
+        values, ``context`` or ``response`` has empty texts, or a ``generation_id``
+        occurs more than once.
     """
-    raise NotImplementedError
+    if isinstance(export.source, DischargeLetterFiles):
+        data = load_discharge_letter_files(export.source)
+    else:
+        data = export.source
+    _validate(data)
+    return data
+
+
+def load_discharge_letter_files(files: DischargeLetterFiles) -> ExportData:
+    """Load export files of the eval pipeline into one row per generated letter.
+
+    The admission id becomes ``generation_id``, the patient record ``context``
+    and the discharge letter (``Ontslagbrief``) in the record ``reference``.
+    Failed generations and admissions without a patient record are skipped with
+    a warning. Admissions without a discharge letter get a missing ``reference``.
+
+    Parameters
+    ----------
+    files : DischargeLetterFiles
+        The export files to load.
+
+    Returns
+    -------
+    ExportData
+        The loaded export data.
+
+    Raises
+    ------
+    pandas.errors.MergeError
+        If an admission occurs more than once in the generated letters or has more
+        than one reference letter.
+    """
+    generated = _read_generated(files.generated_path)
+    dossiers = _read_dossiers(files.dossier_path)
+    data = generated.merge(dossiers, on="enc_id", how="inner", validate="one_to_one")
+
+    skipped = len(generated) - len(data)
+    if skipped:
+        logger.warning(f"Skipping {skipped} admissions without a patient record.")
+    missing_reference = data["reference"].isna().sum()
+    if missing_reference:
+        logger.warning(f"{missing_reference} admissions have no reference letter.")
+    logger.info(f"Loaded {len(data)} generations from the export.")
+    data = data.rename(columns={"enc_id": "generation_id"})
+    return data[REQUIRED_COLUMNS + OPTIONAL_COLUMNS].reset_index(drop=True)
