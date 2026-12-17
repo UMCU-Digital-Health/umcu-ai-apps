@@ -27,6 +27,13 @@ PROJECTS = [
 ALL_DEPARTMENTS = "Alle"
 BASELINE_WINDOW = pd.Timedelta(weeks=2)
 DEVIATION_THRESHOLD = 5.0
+# Deviations from the period average (in %) up to which the chart background is
+# green or yellow; beyond the last one it is red.
+BAND_LIMITS = (DEVIATION_THRESHOLD, 10.0)
+BAND_ZONES = ["Binnen 5%", "5-10%", "Meer dan 10%"]
+BAND_COLORS = ["#2e7d32", "#f9a825", "#c62828"]
+# Empty space above and below the data, as a fraction of the visible range.
+AXIS_PADDING = 0.1
 
 
 @dataclass(frozen=True)
@@ -38,21 +45,53 @@ class MetricConfig:
     higher_is_better : bool
         Whether an increase is shown in green.
     max_value : float
-        Upper limit of the y-axis.
+        Highest possible value; the zoomed-in y-axis never goes beyond it.
+    description : str
+        Explanation of the metric for users, in Dutch.
     """
 
     higher_is_better: bool = True
     max_value: float = 1.0
+    description: str = ""
 
 
-# Compression is the length of the response relative to the reference: a shorter
-# letter with the same content counts as better.
 METRIC_CONFIGS = {
-    "compression": MetricConfig(higher_is_better=False),
-    "coverage": MetricConfig(),
-    "readability": MetricConfig(max_value=100.0),
-    "bleu_unigram": MetricConfig(),
+    "compression": MetricConfig(
+        higher_is_better=False,
+        description=(
+            "Compression: lengte van de gegenereerde brief ten opzichte van de "
+            "referentiebrief. "
+            "Een lagere waarde betekent een kortere brief; met dezelfde inhoud is "
+            "korter beter."
+        ),
+    ),
+    "coverage": MetricConfig(
+        description=(
+            "Coverage: deel van de inhoud van de referentiebrief dat ook in de "
+            "gegenereerde brief terugkomt, van 0 (niets) tot 1 (alles). Hoger is beter."
+        ),
+    ),
+    "readability": MetricConfig(
+        max_value=100.0,
+        description=(
+            "Readability: leesbaarheid van de gegenereerde brief volgens de "
+            "Flesch-Douma-score, "
+            "van 0 tot 100. Hoe hoger, hoe makkelijker de brief te lezen is."
+        ),
+    ),
+    "bleu_unigram": MetricConfig(
+        description=(
+            "BLEU-unigram: overeenkomst in losse woorden tussen de gegenereerde brief "
+            "en de "
+            "referentiebrief (BLEU-1), van 0 tot 1. Hoger betekent dat de brief "
+            "meer dezelfde woorden gebruikt."
+        ),
+    ),
 }
+CHANGE_HELP = (
+    "Het percentage is de verandering ten opzichte van het gemiddelde van de twee "
+    "weken ervoor."
+)
 
 
 def get_metric_config(metric_name: str) -> MetricConfig:
@@ -69,6 +108,24 @@ def get_metric_config(metric_name: str) -> MetricConfig:
         Display configuration of the metric.
     """
     return METRIC_CONFIGS.get(metric_name, MetricConfig())
+
+
+def metric_help(metric_name: str) -> str:
+    """Return the hover text of a metric tile: what it means and what the % is.
+
+    Parameters
+    ----------
+    metric_name : str
+        Name of the metric.
+
+    Returns
+    -------
+    str
+        Markdown text in Dutch. Only the explanation of the percentage for metrics
+        without a description.
+    """
+    description = get_metric_config(metric_name).description
+    return f"{description}\n\n{CHANGE_HELP}" if description else CHANGE_HELP
 
 
 def load_results(environment: str) -> pd.DataFrame:
@@ -226,3 +283,73 @@ def find_deviations(runs: pd.DataFrame) -> pd.DataFrame:
     """
     comparison = compare_latest_run(runs)
     return comparison[comparison["pct_change"].abs() > DEVIATION_THRESHOLD]
+
+
+def y_axis_domain(
+    values: pd.Series, average: float, max_value: float
+) -> tuple[float, float]:
+    """Choose a y-axis range that zooms in on the data.
+
+    The range covers all values and the 10% band limits around the average, so the
+    green and yellow bands are always fully visible, plus some padding.
+
+    Parameters
+    ----------
+    values : pd.Series
+        Values shown in the chart.
+    average : float
+        Average of ``values``, the centre of the deviation bands.
+    max_value : float
+        Highest possible value of the metric; the range never goes beyond it, nor
+        below 0.
+
+    Returns
+    -------
+    tuple[float, float]
+        Lower and upper limit of the y-axis. ``(0, max_value)`` when there are no
+        values.
+    """
+    if values.dropna().empty:
+        return 0.0, max_value
+    outer = abs(average) * BAND_LIMITS[-1] / 100
+    low = min(values.min(), average - outer)
+    high = max(values.max(), average + outer)
+    # Without any spread (one point with value 0) there is nothing to zoom in on.
+    padding = (high - low) * AXIS_PADDING if high > low else max_value * AXIS_PADDING
+    return max(0.0, low - padding), min(max_value, high + padding)
+
+
+def deviation_bands(average: float, y_min: float, y_max: float) -> pd.DataFrame:
+    """Split the y-axis into zones by their deviation from the period average.
+
+    Parameters
+    ----------
+    average : float
+        Average value of the points in the selected period.
+    y_min, y_max : float
+        Limits of the y-axis; the outer (red) zones run to these limits.
+
+    Returns
+    -------
+    pd.DataFrame
+        One row per band with the columns ``y_start``, ``y_end`` and ``zone`` (one of
+        ``BAND_ZONES``), ordered from bottom to top. Bands outside the y-axis are left
+        out. Empty when the average is not positive, because a percentage of it has
+        no meaning then.
+    """
+    if not average > 0:
+        return pd.DataFrame(columns=["y_start", "y_end", "zone"])
+    inner, outer = (average * limit / 100 for limit in BAND_LIMITS)
+    green, yellow, red = BAND_ZONES
+    bands = pd.DataFrame(
+        [
+            (y_min, average - outer, red),
+            (average - outer, average - inner, yellow),
+            (average - inner, average + inner, green),
+            (average + inner, average + outer, yellow),
+            (average + outer, y_max, red),
+        ],
+        columns=["y_start", "y_end", "zone"],
+    )
+    bands[["y_start", "y_end"]] = bands[["y_start", "y_end"]].clip(y_min, y_max)
+    return bands[bands["y_end"] > bands["y_start"]].reset_index(drop=True)

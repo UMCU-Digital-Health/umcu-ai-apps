@@ -9,9 +9,12 @@ from sqlalchemy.pool import StaticPool
 from umcu_ai_apps.llm_monitoring.dashboard import data
 from umcu_ai_apps.llm_monitoring.dashboard.data import (
     compare_latest_run,
+    deviation_bands,
     filter_results,
     find_deviations,
     load_results,
+    metric_help,
+    y_axis_domain,
 )
 from umcu_ai_apps.llm_monitoring.database.models import (
     Base,
@@ -135,3 +138,52 @@ def test_load_results_acc_empty_database(
     results = load_results("ACC")
     assert results.empty
     assert pd.api.types.is_datetime64_any_dtype(results["created_at"])
+
+
+def test_deviation_bands_boundaries() -> None:
+    bands = deviation_bands(average=0.5, y_min=0.4, y_max=0.6)
+    assert bands["zone"].tolist() == [
+        "Meer dan 10%",
+        "5-10%",
+        "Binnen 5%",
+        "5-10%",
+        "Meer dan 10%",
+    ]
+    assert bands["y_start"].tolist() == pytest.approx([0.4, 0.45, 0.475, 0.525, 0.55])
+    assert bands["y_end"].tolist() == pytest.approx([0.45, 0.475, 0.525, 0.55, 0.6])
+
+
+def test_deviation_bands_are_clipped_to_the_axis() -> None:
+    # 0.98 * 1.05 is above the axis maximum, so the upper yellow and red bands
+    # fall away and the green band is cut off.
+    bands = deviation_bands(average=0.98, y_min=0.0, y_max=1.0)
+    assert bands["zone"].tolist() == ["Meer dan 10%", "5-10%", "Binnen 5%"]
+    assert bands["y_end"].iloc[-1] == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize("average", [0.0, float("nan")])
+def test_deviation_bands_without_usable_average(average: float) -> None:
+    assert deviation_bands(average, y_min=0.0, y_max=1.0).empty
+
+
+def test_y_axis_domain_zooms_in_on_bands_and_outliers() -> None:
+    # The 10% band limits (45-55) span more than the data, then an outlier at 70
+    # stretches the top; 10% of the span is added as padding.
+    assert y_axis_domain(pd.Series([49.0, 51.0]), 50.0, 100.0) == pytest.approx(
+        (44.0, 56.0)
+    )
+    assert y_axis_domain(pd.Series([50.0, 70.0]), 50.0, 100.0) == pytest.approx(
+        (42.5, 72.5)
+    )
+
+
+def test_y_axis_domain_stays_within_metric_limits() -> None:
+    assert y_axis_domain(pd.Series([0.0, 1.0]), 0.5, 1.0) == pytest.approx((0.0, 1.0))
+    assert y_axis_domain(pd.Series([0.0]), 0.0, 1.0) == pytest.approx((0.0, 0.1))
+    assert y_axis_domain(pd.Series([], dtype=float), float("nan"), 1.0) == (0.0, 1.0)
+
+
+def test_metric_help_explains_metric_and_change() -> None:
+    assert "Flesch-Douma" in metric_help("readability")
+    assert "twee weken" in metric_help("readability")
+    assert metric_help("unknown_metric").startswith("Het percentage")
