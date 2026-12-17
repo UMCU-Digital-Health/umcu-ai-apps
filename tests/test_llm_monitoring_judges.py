@@ -9,8 +9,12 @@ from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.completeness import (
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.faithfulness import (
     Faithfulness,
 )
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.medical_device import (
+    MedicalDeviceCheck,
+)
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.relevance import Relevance
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.scoring import (
+    count_statements,
     parse_judge_answer,
 )
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import (
@@ -80,3 +84,35 @@ def test_compute_per_generation(metric: JudgeMetric) -> None:
 def test_compute_raises_on_unparseable_answer(metric: JudgeMetric) -> None:
     with pytest.raises(ValueError, match=metric.name):
         asyncio.run(metric.compute(ROW, FakeLLM("garbage")))
+
+
+def statements_answer(count: int) -> str:
+    statements = [{"statement": f"s{i}", "reason": "r"} for i in range(count)]
+    return json.dumps({"statements": statements})
+
+
+@pytest.mark.parametrize("count", [0, 2])
+def test_count_statements(count: int) -> None:
+    assert count_statements(f"```json\n{statements_answer(count)}\n```") == count
+
+
+@pytest.mark.parametrize(
+    "answer", ["no json here", '{"other": []}', '{"statements": "none"}']
+)
+def test_count_statements_invalid(answer: str) -> None:
+    assert count_statements(answer) is None
+
+
+def test_medical_device_check_counts_decision_support() -> None:
+    llm = FakeLLM(statements_answer(2))
+
+    results = asyncio.run(MedicalDeviceCheck().compute(ROW, llm))
+
+    assert results == [MetricResult("medical_device_check", "llm_judge", 2.0)]
+    assert "context 1" in llm.prompts[0] and "response 1" in llm.prompts[0]
+    assert '{"statements": [{"statement": "<the statement' in llm.prompts[0]
+
+
+def test_medical_device_check_raises_on_unparseable_answer() -> None:
+    with pytest.raises(ValueError, match="medical_device_check"):
+        asyncio.run(MedicalDeviceCheck().compute(ROW, FakeLLM(judge_answer(0.5))))
