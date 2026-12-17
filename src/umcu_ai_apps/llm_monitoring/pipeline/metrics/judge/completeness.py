@@ -1,17 +1,15 @@
 """LLM-as-a-judge metric for the completeness of a summary."""
 
 import json
-import logging
 from dataclasses import dataclass
 
-from umcu_ai_apps.llm_monitoring.pipeline.data import ExportData
+from umcu_ai_apps.llm_monitoring.pipeline.data import CONTEXT_COLUMN, RESPONSE_COLUMN
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import (
     GenerationSettings,
     LLMClient,
     MetricResult,
+    Row,
 )
-
-logger = logging.getLogger(__name__)
 
 SYSTEM_PROMPT = (
     "You are a meticulous reviewer who evaluates summaries against the source text "
@@ -82,11 +80,8 @@ class Completeness:
     """LLM-judged completeness of a summary with respect to its source text.
 
     The judge lists the key points of the source text (``context``) and checks which
-    of them the summary (``response``) conveys. Each row gets its own result: the
-    fraction of key points present in its summary.
-
-    Uses only the required columns of ``ExportData``, which ``load_export`` has
-    already validated, so no checks are repeated here.
+    of them the summary (``response``) conveys. Each generation gets its own result:
+    the fraction of key points present in its summary.
 
     Attributes
     ----------
@@ -104,29 +99,13 @@ class Completeness:
         model="gpt-5-mini-hackathon", system_prompt=SYSTEM_PROMPT
     )
 
-    def compute(self, data: ExportData, llm: LLMClient) -> list[MetricResult]:
-        """Compute completeness, see ``JudgeMetric.compute``."""
-        rows = data[["generation_id", "context", "response"]].itertuples(
-            index=False, name=None
+    def compute(self, row: Row, llm: LLMClient) -> list[MetricResult]:
+        """Compute completeness for one generation, see ``JudgeMetric.compute``."""
+        prompt = self.prompt_template.format(
+            context=row[CONTEXT_COLUMN], response=row[RESPONSE_COLUMN]
         )
-        results: list[MetricResult] = []
-        for generation_id, context, response in rows:
-            prompt = self.prompt_template.format(context=context, response=response)
-            score = parse_judge_answer(llm.complete(prompt, self.settings))
-            # Skip only this response, so one bad judge answer does not lose the run.
-            if score is None:
-                logger.warning(
-                    f"Could not parse completeness judgement for generation "
-                    f"{generation_id}, skipping it."
-                )
-                continue
-            results.append(
-                MetricResult(
-                    metric_name=self.name,
-                    metric_type="llm_judge",
-                    value=score,
-                    # The loader yields integer encounter ids; results store text.
-                    generation_id=str(generation_id),
-                )
-            )
-        return results
+        score = parse_judge_answer(llm.complete(prompt, self.settings))
+        # The answer itself is not in the message, as it may contain patient data.
+        if score is None:
+            raise ValueError("Could not parse the completeness judgement.")
+        return [MetricResult(self.name, "llm_judge", score)]

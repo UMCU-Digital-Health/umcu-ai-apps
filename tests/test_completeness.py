@@ -1,13 +1,15 @@
 import json
 
-import pandas as pd
 import pytest
 
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.completeness import (
     Completeness,
     parse_judge_answer,
 )
-from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import GenerationSettings
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import (
+    GenerationSettings,
+    MetricResult,
+)
 
 
 class FakeLLM:
@@ -49,49 +51,19 @@ def test_parse_judge_answer_invalid(answer: str) -> None:
     assert parse_judge_answer(answer) is None
 
 
-def export_data(*generation_ids: int) -> pd.DataFrame:
-    # Integer ids and a reference column, like the output of load_export.
-    return pd.DataFrame(
-        {
-            "generation_id": list(generation_ids),
-            "context": [f"context {i}" for i in generation_ids],
-            "response": [f"response {i}" for i in generation_ids],
-            "reference": [None] * len(generation_ids),
-        }
+def test_compute_per_generation() -> None:
+    llm = FakeLLM({"response 1": judge_answer(True, False, True, True)})
+
+    results = Completeness().compute(
+        {"generation_id": 1, "context": "context 1", "response": "response 1"}, llm
     )
 
-
-def test_compute_score_per_row() -> None:
-    llm = FakeLLM(
-        {
-            "response 1": judge_answer(True, True),
-            "response 2": judge_answer(True, False),
-            "response 3": judge_answer(False, False, False, True),
-        }
-    )
-
-    results = Completeness().compute(export_data(1, 2, 3), llm)
-
-    assert [(r.generation_id, r.value) for r in results] == [
-        ("1", 1.0),
-        ("2", 0.5),
-        ("3", 0.25),
-    ]
-    assert all(r.metric_name == "completeness" for r in results)
-    assert all(r.metric_type == "llm_judge" for r in results)
-    assert all(r.department is None for r in results)
+    assert results == [MetricResult("completeness", "llm_judge", 0.75)]
     assert "context 1" in llm.prompts[0] and "response 1" in llm.prompts[0]
 
 
-def test_compute_skips_unparseable_answer() -> None:
-    llm = FakeLLM({"response 1": judge_answer(True), "response 2": "garbage"})
+def test_compute_raises_on_unparseable_answer() -> None:
+    row = {"generation_id": 1, "context": "context 1", "response": "response 1"}
 
-    results = Completeness().compute(export_data(1, 2), llm)
-
-    assert [(r.generation_id, r.value) for r in results] == [("1", 1.0)]
-
-
-def test_compute_without_valid_answers_returns_nothing() -> None:
-    llm = FakeLLM({"response 1": "garbage"})
-
-    assert Completeness().compute(export_data(1), llm) == []
+    with pytest.raises(ValueError):
+        Completeness().compute(row, FakeLLM({"response 1": "garbage"}))
