@@ -99,7 +99,7 @@ class SimpleMetric(Protocol):
         Returns
         -------
         list[MetricResult]
-            The computed values, e.g. ``bleu`` and ``bleu_precision_1``. A value that
+            The computed values, e.g. ``rouge_1`` and ``rouge_2``. A value that
             is undefined for the generation is left out. The pipeline fills in
             ``generation_id`` and ``department``.
         """

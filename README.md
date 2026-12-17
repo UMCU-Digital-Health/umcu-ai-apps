@@ -58,8 +58,8 @@ data in a SQLite file, e.g. `sqlite:////abs/path/mlflow.db`. View the results wi
 uv run mlflow ui --backend-store-uri sqlite:////abs/path/mlflow.db
 ```
 
-The simple metrics download the NLTK data they need (`punkt_tab`, `stopwords`,
-`wordnet`) on first use. See `docs/developer-guide/llm-monitoring-metrics.md` for the
+The simple metrics download the NLTK data they need (`punkt_tab` and `stopwords`)
+on first use. See `docs/developer-guide/llm-monitoring-metrics.md` for the
 list of metrics.
 
 The LLM-as-a-judge metrics call Azure OpenAI: set `AZURE_OPENAI_ENDPOINT`,
