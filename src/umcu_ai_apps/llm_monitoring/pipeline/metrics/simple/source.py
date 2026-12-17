@@ -6,6 +6,8 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from spacy.lang.nl.stop_words import STOP_WORDS
+
 from umcu_ai_apps.llm_monitoring.pipeline.data import (
     CONTEXT_COLUMN,
     RESPONSE_COLUMN,
@@ -14,7 +16,6 @@ from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import MetricResult,
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.simple.text import (
     PLACEHOLDER_PATTERN,
     get_nlp,
-    is_stopword,
     ngrams,
     split_words,
 )
@@ -228,7 +229,7 @@ class Uniformity:
         words = Counter(
             word
             for word in split_words(text.lower(), keep_punctuation=False)
-            if not is_stopword(word)
+            if word not in STOP_WORDS
         )
         return {word for word, _ in words.most_common(self.top_n)}
 

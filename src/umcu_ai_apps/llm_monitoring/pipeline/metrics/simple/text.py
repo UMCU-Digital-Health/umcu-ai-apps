@@ -12,7 +12,6 @@ import spacy
 
 # Importing registers the "syllables" pipeline component with spaCy.
 import spacy_syllables  # noqa: F401
-from spacy.lang.nl.stop_words import STOP_WORDS
 from spacy.language import Language
 from spacy.tokens import Doc
 
@@ -96,22 +95,6 @@ def split_words(text: str, keep_punctuation: bool = True) -> list[str]:
     if keep_punctuation:
         return tokens
     return [t for t in tokens if not all(c in string.punctuation for c in t)]
-
-
-def is_stopword(word: str) -> bool:
-    """Check whether a word is a Dutch stopword, ignoring case.
-
-    Parameters
-    ----------
-    word : str
-        The word to check.
-
-    Returns
-    -------
-    bool
-        True if the word is on the spaCy Dutch stopword list.
-    """
-    return word.lower() in STOP_WORDS
 
 
 def lemmatize(text: str) -> str:
