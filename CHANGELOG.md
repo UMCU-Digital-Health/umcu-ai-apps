@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added the completeness, faithfulness and relevance judge metrics for llm_monitoring: the judge scores a generated summary against its source text from 0 to 1 and gives a brief justification, one score per generation
 - The llm_monitoring judge metrics run asynchronously: `LLMClient.complete` and `JudgeMetric.compute` are coroutines, and `run_pipeline` runs the judge calls concurrently, at most `MAX_CONCURRENT_JUDGE_CALLS` (10) at a time
 - Implemented `write_to_mlflow` for the llm_monitoring pipeline: per metric the mean over all generations is logged as `<metric>_mean`, all values as the table `metric_results.json`, and the prompt template and settings of each judge metric under `judges/<metric>/`
+- Added a FastAPI app for the llm_monitoring pipeline (`POST /runs` in `llm_monitoring/pipeline/api.py`) that computes the metrics on posted generations and writes them only to the database, not to MLflow; `run_pipeline` got a `log_to_mlflow` option and returns the id of the stored monitoring run
 
 ## [1.1.6] - 2026-10-29
 

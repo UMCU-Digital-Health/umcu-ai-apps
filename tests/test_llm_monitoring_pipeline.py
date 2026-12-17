@@ -128,3 +128,23 @@ def test_run_pipeline_runs_judge_calls_concurrently_within_limit(stored, monkeyp
     run(llm)
 
     assert llm.max_open_calls == 2
+
+
+def test_run_pipeline_without_mlflow_writes_only_to_database(stored, monkeypatch):
+    def fail(*args, **kwargs):
+        raise AssertionError("MLflow must not be used")
+
+    mlflow_run_ids = []
+    monkeypatch.setattr(pipeline.mlflow, "start_run", fail)
+    monkeypatch.setattr(pipeline, "write_to_mlflow", fail)
+    monkeypatch.setattr(
+        pipeline,
+        "write_to_database",
+        lambda res, export, run_id, factory: mlflow_run_ids.append(run_id) or 7,
+    )
+
+    export = ExportInfo(source=pd.DataFrame(), project="p", model="m")
+    run_id = pipeline.run_pipeline(export, sessionmaker(), log_to_mlflow=False)
+
+    assert run_id == 7
+    assert mlflow_run_ids == [None]

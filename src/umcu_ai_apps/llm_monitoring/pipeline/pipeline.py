@@ -82,11 +82,24 @@ async def _run_judges(
     return [result for results in per_call for result in results]
 
 
+def _compute(
+    rows: list[Row], judge_metrics: list[JudgeMetric], llm: LLMClient | None
+) -> list[MetricResult]:
+    results: list[MetricResult] = []
+    for row in rows:
+        for metric in SIMPLE_METRICS:
+            results += _run_metric(metric, row)
+    if llm is not None:
+        results += asyncio.run(_run_judges(rows, judge_metrics, llm))
+    return results
+
+
 def run_pipeline(
     export: ExportInfo,
     session_factory: sessionmaker,
     llm: LLMClient | None = None,
-) -> None:
+    log_to_mlflow: bool = True,
+) -> int:
     """Compute all metrics on an export and write them to MLflow and the database.
 
     Every metric scores every generation (row) of the export. The judge metrics
@@ -102,6 +115,14 @@ def run_pipeline(
     llm : LLMClient | None
         Connection to the LLM used by judge metrics. If None, judge metrics are
         skipped.
+    log_to_mlflow : bool
+        Whether to log the results to MLflow as well. If False, they are only
+        written to the database.
+
+    Returns
+    -------
+    int
+        Id of the stored monitoring run.
     """
     rows: list[Row] = load_export(export).to_dict("records")
 
@@ -109,18 +130,16 @@ def run_pipeline(
     if llm is None:
         logger.warning("No LLM client configured, skipping judge metrics.")
 
+    if not log_to_mlflow:
+        results = _compute(rows, judge_metrics, llm)
+        return write_to_database(results, export, None, session_factory)
+
     # The whole computation runs inside the MLflow run so that the autologged
     # traces of judge metrics are linked to the same run as the metric values.
     with mlflow.start_run(
         tags={"project": export.project, "model": export.model}
     ) as run:
-        results: list[MetricResult] = []
-        for row in rows:
-            for metric in SIMPLE_METRICS:
-                results += _run_metric(metric, row)
-        if llm is not None:
-            results += asyncio.run(_run_judges(rows, judge_metrics, llm))
-
+        results = _compute(rows, judge_metrics, llm)
         write_to_mlflow(results, judge_metrics)
 
-    write_to_database(results, export, run.info.run_id, session_factory)
+    return write_to_database(results, export, run.info.run_id, session_factory)
