@@ -84,7 +84,6 @@ class AzureOpenAIClient:
         response = self._client.chat.completions.create(
             model=settings.model,
             messages=messages,
-            temperature=settings.temperature,
             max_completion_tokens=settings.max_tokens,
         )
         return response.choices[0].message.content or ""

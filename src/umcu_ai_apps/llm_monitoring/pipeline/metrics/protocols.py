@@ -45,8 +45,6 @@ class GenerationSettings:
     ----------
     model : str
         Name of the model to use.
-    temperature : float
-        Sampling temperature.
     max_tokens : int | None
         Maximum number of tokens to generate.
     system_prompt : str | None
@@ -54,7 +52,6 @@ class GenerationSettings:
     """
 
     model: str
-    temperature: float = 0.0
     max_tokens: int | None = None
     system_prompt: str | None = None
 
