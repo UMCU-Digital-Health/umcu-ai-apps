@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Simple and judge metrics score one generation (`score`) and `run_pipeline` loops over the generations of the export and the metrics, instead of each metric looping in its own `compute`; the completeness judge metric follows this too
 - Implemented `write_to_database` for the llm_monitoring pipeline: a monitoring run and its metric results are stored in one transaction; the MLflow run id is optional
 - Added the completeness judge metric for llm_monitoring: the judge lists the key points of a source text and scores which fraction a generated summary conveys, one score per generation
+- Implemented `write_to_mlflow` for the llm_monitoring pipeline: per metric the mean over all generations is logged as `<metric>_mean`, all values as the table `metric_results.json`, and the prompt template and settings of each judge metric under `judges/<metric>/`
 
 ## [1.1.6] - 2026-10-29
 

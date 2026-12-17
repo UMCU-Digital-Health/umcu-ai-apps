@@ -1,3 +1,6 @@
+import json
+
+import mlflow
 import pandas as pd
 import pytest
 from sqlalchemy import create_engine, select
@@ -9,8 +12,14 @@ from umcu_ai_apps.llm_monitoring.database.models import (
     MonitoringRun,
 )
 from umcu_ai_apps.llm_monitoring.pipeline.data import ExportInfo
+from umcu_ai_apps.llm_monitoring.pipeline.metrics.judge.completeness import (
+    Completeness,
+)
 from umcu_ai_apps.llm_monitoring.pipeline.metrics.protocols import MetricResult
-from umcu_ai_apps.llm_monitoring.pipeline.writers import write_to_database
+from umcu_ai_apps.llm_monitoring.pipeline.writers import (
+    write_to_database,
+    write_to_mlflow,
+)
 
 
 @pytest.fixture
@@ -70,3 +79,28 @@ def test_write_to_database_keeps_runs_apart(session_factory, export):
         assert first != second
         assert len(runs) == 2
         assert [r.monitoring_run_id for r in records] == [first]
+
+
+def test_write_to_mlflow_logs_metrics_table_and_judges(tmp_path, monkeypatch):
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", f"sqlite:///{tmp_path / 'mlflow.db'}")
+    mlflow.set_experiment("test")
+    results = [
+        MetricResult("bleu", "simple", 12.5, generation_id="1"),
+        MetricResult("bleu", "simple", 8.0, generation_id="2"),
+        MetricResult("completeness", "llm_judge", 0.8, department="ORT"),
+    ]
+
+    with mlflow.start_run() as run:
+        write_to_mlflow(results, [Completeness()])
+
+    logged = mlflow.get_run(run.info.run_id)
+    assert logged.data.metrics == {"bleu_mean": 10.25, "completeness_mean": 0.8}
+    artifacts = tmp_path / "artifacts"
+    mlflow.artifacts.download_artifacts(run_id=run.info.run_id, dst_path=str(artifacts))
+    table = json.loads((artifacts / "metric_results.json").read_text())
+    assert len(table["data"]) == 3
+    assert (artifacts / "judges/completeness/prompt_template.txt").read_text() == (
+        Completeness().prompt_template
+    )
+    settings = json.loads((artifacts / "judges/completeness/settings.json").read_text())
+    assert settings["model"] == Completeness().settings.model
