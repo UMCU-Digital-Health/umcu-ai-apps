@@ -1,11 +1,12 @@
 # LLM Monitoring: simple metrics
 
 Deze pagina beschrijft de *simple metrics* van de LLM Monitoring pipeline: metrics die
-zonder taalmodel of LLM-as-a-judge uit de tekst zelf worden berekend. Ze zijn overgenomen
+zonder taalmodel of LLM-as-a-judge uit de tekst zelf worden berekend. Ze zijn een selectie
 uit de notebook
 [`metric_calculation.ipynb`](https://github.com/yuwenchen31/automatic_evaluation_clinical_summary/blob/master/dutch_summary/metric_calculation.ipynb).
 De modelgebaseerde metrics uit die notebook (MoverScore, WMD, SMS, WEEM4TS, BERTScore,
-Sentence-BERT, perplexity en semantic coherence) zitten er nog niet in.
+Sentence-BERT, perplexity en semantic coherence) zitten er nog niet in. Welke lexicale
+metrics bewust zijn weggelaten, staat onder [Weggelaten metrics](#weggelaten-metrics).
 
 ## Installatie
 
@@ -16,8 +17,8 @@ sacreBLEU, NLTK, spaCy en het Nederlandse spaCy-model `nl_core_news_lg` (~550 MB
 uv sync --extra llm-monitoring
 ```
 
-Bij het eerste gebruik downloadt NLTK de benodigde data (`punkt_tab`, `stopwords` en
-`wordnet`) naar `~/nltk_data`.
+Bij het eerste gebruik downloadt NLTK de benodigde data (`punkt_tab` en `stopwords`) naar
+`~/nltk_data`.
 
 ## Invoer
 
@@ -45,12 +46,9 @@ geen score.
 
 | Resultaat | Uitleg |
 |---|---|
-| `bleu`, `bleu_precision_1` t/m `_4` | SacreBLEU-score en n-gram-precisies (0-100). |
-| `chrf_plus`, `chrf_plus_plus` | chrF+ en chrF++: overlap op tekenniveau (0-100). |
-| `rouge_1`, `rouge_2`, `rouge_l`, `rouge_w_1_2`, `rouge_s4`, `rouge_su4` | ROUGE-F-scores op lemma's, zonder stopwoorden en leestekens (0-1). |
-| `meteor` | METEOR (0-1). Synoniemen komen uit de Engelse WordNet, dus voor Nederlands telt vooral de woordovereenkomst. |
-| `nist` | NIST-score. |
-| `js_divergence` | Jensen-Shannon-divergentie tussen de woordverdelingen; lager is meer gelijk. |
+| `bleu` | SacreBLEU-score: overlap van woord-n-grams (1 t/m 4) met een straf voor te korte documenten (0-100). |
+| `chrf_plus_plus` | chrF++: overlap op tekenniveau, aangevuld met woorden en woordparen (0-100). Geeft gedeeltelijk punt voor vervoegingen en samenstellingen. |
+| `rouge_1`, `rouge_2`, `rouge_l` | ROUGE-F-scores op lemma's, zonder stopwoorden en leestekens (0-1). |
 
 **Vergelijking met het dossier** (`response` en `context`; SARI gebruikt ook `reference`)
 
@@ -59,8 +57,7 @@ geen score.
 | `coverage` | Aandeel van de woorden in het document dat letterlijk uit het dossier komt (0-1). |
 | `density` | Gemiddelde lengte van de letterlijk overgenomen stukken; hoger is extractiever. |
 | `compression` | Lengte van het dossier gedeeld door de lengte van het document. |
-| `abstractivity` | `1 - density / lengte document`; hoger is abstracter. |
-| `novel_1gram`, `novel_2gram` | Percentage unieke woorden of woordparen dat niet in het dossier staat. |
+| `novel_1gram`, `novel_2gram` | Percentage unieke woorden of woordparen dat niet in het dossier staat, zonder hoofdletters en leestekens. Een stijging kan wijzen op verzonnen inhoud. |
 | `uniformity` | Hoe gelijkmatig de kernwoorden van het document over het dossier verspreid zijn (0-1). |
 | `sari` | Hoe goed het document woorden uit het dossier behoudt, weglaat en toevoegt, vergeleken met de referentie (0-100). |
 
@@ -69,10 +66,7 @@ geen score.
 | Resultaat | Uitleg |
 |---|---|
 | `self_bleu` | Gemiddelde BLEU van elke zin tegen de andere zinnen; hoger is meer herhaling. |
-| `redundancy_rouge_1`, `_2`, `_l` | Gemiddelde ROUGE tussen alle zinsparen; hoger is meer herhaling. |
-| `mtld` | Lexicale diversiteit (MTLD) op lemma en woordsoort; hoger is gevarieerder. |
-| `distinct_1`, `distinct_2`, `distinct_3` | Aantal unieke n-grams gedeeld door het aantal woorden. |
-| `readability` | Flesch Reading Ease met de Engelse constanten; alleen bruikbaar om documenten onderling te vergelijken. |
+| `readability` | Flesch-Douma, de Nederlandse variant van Flesch Reading Ease; hoger is makkelijker leesbaar. |
 
 ## Verschillen met de notebook
 
@@ -80,13 +74,33 @@ Waar de code van de notebook afweek van de eigen beschrijving, volgt de pipeline
 beschrijving:
 
 - **Self-BLEU** scoort alle zinnen. De notebook stopte na de eerste zin.
-- **Distinct-n** deelt door het totale aantal woorden. De notebook deelde door het aantal
-  woorden van de laatste zin.
 - **Readability** deelt het aantal lettergrepen door het aantal woorden zonder leestekens.
-- **Redundancy** gebruikt `rouge-metric` op kleine letters in plaats van `rouge-score`,
-  omdat die tokenizer letters als "ë" en "ö" weggooit.
-- **MTLD** is zelf geïmplementeerd, omdat `taaled` niet werkt met recente versies van
-  setuptools. De uitkomst is gelijk aan `mtldo` van `taaled`.
+
+Daarnaast wijkt de pipeline bewust af van de notebook:
+
+- **Novel n-grams** splitst de teksten met de NLTK-tokenizer en negeert leestekens. De
+  notebook splitste op spaties, waardoor "opname," als nieuw woord telde als het dossier
+  "opname" bevatte.
+- **Readability** gebruikt de constanten van Flesch-Douma
+  (`206,835 - 0,93 × woorden per zin - 77 × lettergrepen per woord`). De notebook gebruikte
+  de Engelse constanten, die Nederlandse teksten te laag scoren.
 
 De notebook rekende met voorbewerkte teksten (`gpt_preprocessed`, `org_preprocessed`).
+
 De pipeline gebruikt de teksten zoals ze in de export staan.
+
+## Weggelaten metrics
+
+Deze lexicale metrics uit de notebook zitten bewust niet in de pipeline:
+
+| Metric | Reden |
+|---|---|
+| BLEU-n-gram-precisies | Vier extra, ruizige getallen naast `bleu`. |
+| chrF+ | Bijna gelijk aan chrF++. |
+| ROUGE-W, ROUGE-S4, ROUGE-SU4 | Varianten van ROUGE-L en ROUGE-2 die daarmee sterk samenhangen. |
+| METEOR | Gebruikt een Engelse stemmer en de Engelse WordNet; voor Nederlands blijft een gewone woordovereenkomst over. |
+| NIST | De informatiegewichten worden uit één referentie berekend en zijn daardoor instabiel. |
+| Jensen-Shannon-divergentie | Kijkt alleen naar woorden uit het document, zodat ontbrekende inhoud niet meetelt. |
+| Abstractivity | Ligt bij documenten van honderden woorden bijna altijd tussen 0,95 en 0,99. |
+| Redundancy (ROUGE) | Meet hetzelfde als `self_bleu`, maar rekent alle zinsparen door en is daardoor trager. |
+| MTLD, distinct-n | Bedoeld voor open tekst en chatbots; voor een ontslagbrief is gevarieerde woordkeus geen kwaliteitskenmerk. Distinct-n hangt bovendien sterk af van de lengte. |

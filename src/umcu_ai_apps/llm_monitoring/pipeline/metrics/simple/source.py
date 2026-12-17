@@ -73,7 +73,6 @@ class Fragments:
     - ``coverage``: share of summary tokens that are part of a copied fragment.
     - ``density``: mean squared fragment length per summary token.
     - ``compression``: source length divided by summary length.
-    - ``abstractivity``: ``1 - density / summary length`` (Koh et al., 2022).
 
     Attributes
     ----------
@@ -89,12 +88,10 @@ class Fragments:
         summary = [token.text.lower() for token in tokenizer(row[RESPONSE_COLUMN])]
         text = [token.text.lower() for token in tokenizer(row[CONTEXT_COLUMN])]
         lengths = extractive_fragments(summary, text)
-        density = sum(length**2 for length in lengths) / len(summary)
         values = {
             "coverage": sum(lengths) / len(summary),
-            "density": density,
+            "density": sum(length**2 for length in lengths) / len(summary),
             "compression": len(text) / len(summary),
-            "abstractivity": 1 - density / len(summary),
         }
         return [MetricResult(name, "simple", value) for name, value in values.items()]
 
@@ -103,8 +100,8 @@ class Fragments:
 class NovelNgrams:
     """Percentage of distinct n-grams in the generated document not in the source.
 
-    Degree of abstraction from Tang et al. (2023). Results: ``novel_1gram`` and
-    ``novel_2gram``.
+    Degree of abstraction from Tang et al. (2023). Both texts are lowercased and
+    tokenized without punctuation. Results: ``novel_1gram`` and ``novel_2gram``.
 
     Attributes
     ----------
@@ -116,8 +113,10 @@ class NovelNgrams:
 
     def compute(self, row: Row) -> list[MetricResult]:
         """Compute the metric for one generation, see ``SimpleMetric.compute``."""
-        summary = row[RESPONSE_COLUMN].lower().split()
-        source = row[CONTEXT_COLUMN].lower().split()
+        # The notebook split on whitespace, so a word followed by punctuation
+        # ("opname,") counted as novel even when the source contained it.
+        summary = split_words(row[RESPONSE_COLUMN].lower(), keep_punctuation=False)
+        source = split_words(row[CONTEXT_COLUMN].lower(), keep_punctuation=False)
         scores: dict[str, float] = {}
         for n in (1, 2):
             summary_ngrams = set(ngrams(summary, n))

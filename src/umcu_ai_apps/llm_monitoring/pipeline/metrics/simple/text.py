@@ -4,6 +4,7 @@ The processing follows the notebook the metrics were ported from:
 https://github.com/yuwenchen31/automatic_evaluation_clinical_summary/blob/master/dutch_summary/metric_calculation.ipynb
 """
 
+import string
 from functools import cache, lru_cache
 
 import nltk
@@ -18,7 +19,6 @@ SPACY_MODEL = "nl_core_news_lg"
 NLTK_PACKAGES = {
     "punkt_tab": "tokenizers/punkt_tab",
     "stopwords": "corpora/stopwords",
-    "wordnet": "corpora/wordnet",
 }
 # Anonymisation placeholders such as [PERSOON-1] say nothing about content quality.
 PLACEHOLDER_PARTS = ("leeftijd", "persoon", "ziekenhuis")
@@ -83,13 +83,16 @@ def split_sentences(text: str) -> list[str]:
     return nltk.sent_tokenize(text, language="dutch")
 
 
-def split_words(text: str) -> list[str]:
+def split_words(text: str, keep_punctuation: bool = True) -> list[str]:
     """Split a Dutch text into word and punctuation tokens with NLTK.
 
     Parameters
     ----------
     text : str
         The text to split.
+    keep_punctuation : bool
+        Whether to keep tokens that consist of punctuation only, such as "," or
+        "...".
 
     Returns
     -------
@@ -97,7 +100,10 @@ def split_words(text: str) -> list[str]:
         The tokens.
     """
     ensure_nltk_data()
-    return nltk.word_tokenize(text, language="dutch")
+    tokens = nltk.word_tokenize(text, language="dutch")
+    if keep_punctuation:
+        return tokens
+    return [t for t in tokens if not all(c in string.punctuation for c in t)]
 
 
 def lemmatize(text: str) -> str:
