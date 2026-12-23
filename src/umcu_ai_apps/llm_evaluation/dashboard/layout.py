@@ -75,10 +75,10 @@ def create_layout() -> html.Div:
                             "marginBottom": "1rem",
                         },
                         children=[
-                            # Left column
+                            # Left column: follows the width of context-text
                             html.Div(
                                 style={
-                                    "flex": "1",
+                                    "flex": "none",
                                 },
                                 children=[
                                     html.H3(
@@ -94,7 +94,11 @@ def create_layout() -> html.Div:
                                         style={
                                             "height": "400px",
                                             "minHeight": "150px",
-                                            "resize": "vertical",
+                                            # Half the page minus padding and gap
+                                            "width": "calc(50vw - 2.75rem)",
+                                            "minWidth": "300px",
+                                            "maxWidth": "65vw",
+                                            "resize": "both",
                                             "overflowY": "auto",
                                             "fontSize": "1.05rem",
                                             "lineHeight": "1.8",
@@ -134,10 +138,11 @@ def create_layout() -> html.Div:
                                     ),
                                 ],
                             ),
-                            # Right column
+                            # Right column: fills the remaining width
                             html.Div(
                                 style={
                                     "flex": "1",
+                                    "minWidth": "0",
                                 },
                                 children=[
                                     html.Div(

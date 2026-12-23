@@ -58,6 +58,16 @@ gemaakte annotaties en de bruikbaarheidsscore direct geladen.
 Lees eerst de **meegestuurde context** en daarna het **LLM resultaat**. Beide vakken
 kunnen scrollen als de tekst langer is dan het vak.
 
+!!! tip "Tekstvakken groter of kleiner maken"
+    Sleep het hoekje rechtsonder in de **meegestuurde context** naar links of rechts om
+    de breedteverdeling aan te passen: het **LLM resultaat** vult steeds de overige
+    ruimte. De hoogte pas je per vak aan met het hoekje rechtsonder in dat vak.
+
+!!! tip "In- en uitzoomen"
+    Met de zoomfunctie van je browser maak je het hele scherm groter of kleiner:
+    ++ctrl+plus++ om in te zoomen, ++ctrl+minus++ om uit te zoomen en ++ctrl+0++ om
+    terug te gaan naar 100%. Gebruik op een Mac ++cmd++ in plaats van ++ctrl++.
+
 ---
 
 ## Annoteren
