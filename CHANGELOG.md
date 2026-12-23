@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.7] - 2026-12-23
+### Changed
+- The width of the context and LLM result fields can be adjusted by dragging the corner of the context field
+
 ## [1.1.6] - 2026-10-29
 
 ### Fixed
